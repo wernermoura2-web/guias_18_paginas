@@ -166,7 +166,7 @@
       // O Guia em Branco já está sincronizado com as páginas do HTML.
       // Não usar o antigo .pdf.b64, nem repintar parcialmente as células F.
       const isBlankGuide=fileName==='Guia_BPF_APPCC_Em_Branco_18_Paginas.pdf';
-      const source='./impressao/'+fileName+(isBlankGuide?'':'.b64')+'?v=20261128-v127-equipe-codigo';
+      const source='./impressao/'+fileName+(isBlankGuide?'':'.b64')+'?v=20261128-v128-identificacao-versao';
       const response=await fetch(source,{cache:'reload'});
       if(!response.ok)throw new Error('PDF indisponível');
       const bytes=isBlankGuide
@@ -204,7 +204,7 @@
   const root=document.createElement('section');root.id='bpf-ui-hub';root.className='bpf-ui-hub';root.setAttribute('aria-label','Menu do Guia de Avaliação de Risco');
   const heading=document.createElement('h2');heading.textContent='Menu do guia';root.appendChild(heading);
   makeNav(root,save);
-  const tutorial=document.createElement('a');tutorial.className='bpf-ui-action';tutorial.href='./tutoriais-guia.html?v=20261128-v127-equipe-codigo';tutorial.target='_blank';tutorial.rel='noopener';tutorial.textContent='Tutoriais e capacitação';tutorial.style.cssText='display:flex;align-items:center;justify-content:center;margin:8px 0 16px;width:100%;min-height:44px;text-decoration:none';root.appendChild(tutorial);
+  const tutorial=document.createElement('a');tutorial.className='bpf-ui-action';tutorial.href='./tutoriais-guia.html?v=20261128-v128-identificacao-versao';tutorial.target='_blank';tutorial.rel='noopener';tutorial.textContent='Tutoriais e capacitação';tutorial.style.cssText='display:flex;align-items:center;justify-content:center;margin:8px 0 16px;width:100%;min-height:44px;text-decoration:none';root.appendChild(tutorial);
   const lbl=document.createElement('div');lbl.className='bpf-ui-label';lbl.textContent='ARQUIVOS E RELATÓRIOS';root.appendChild(lbl);
   const actions=document.createElement('div');actions.className='bpf-ui-actions';
   actions.append(makeButton('Salvar arquivo',save,true),makeButton('Abrir preenchimento',open),makeButton('Imprimir PDF',pdf));
