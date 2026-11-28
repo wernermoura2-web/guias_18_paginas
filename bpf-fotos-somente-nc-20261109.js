@@ -12,6 +12,10 @@ css.textContent=`
 #bpf-editor .bpf-nc-photo button{min-height:44px;background:#0a7199;color:white;border:0;border-radius:6px;font-weight:750;padding:8px 14px;cursor:pointer}
 #bpf-editor .bpf-nc-photo button:disabled{opacity:.5}
 #bpf-editor .bpf-nc-photo [role=status]{flex:1 1 100%;font-size:14px;color:#39566a}
+#bpf-editor .bpf-photo-units{flex:1 1 100%;min-width:0;border:1px solid #bfd5e1;border-radius:8px;padding:8px;margin:0}
+#bpf-editor .bpf-photo-units legend{font-weight:700;color:#17445c;font-size:14px}
+#bpf-editor .bpf-photo-units label{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-right:16px}
+#bpf-editor .bpf-photo-units input{width:20px;height:20px;min-height:0;margin:0;accent-color:#0a7199}
 #bpf-editor .bpf-note-photo-shortcut{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:8px;margin:0 0 0 8px;border:1px solid #b0cad7;border-radius:8px;background:#f2f8fc;color:#0a5d80;cursor:pointer;vertical-align:middle}
 #bpf-editor .bpf-note-photo-shortcut svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #bpf-editor .bpf-note-photo-shortcut:focus-visible{outline:3px solid #68b8e0;outline-offset:2px}
@@ -102,40 +106,66 @@ window.BPFPhotoIndividualShortcut=function(area,host,page,row,panel,getAnswer,it
 window.bpfAddPhotoFromF=function(editor,row,page){
  const bar=document.createElement('div');bar.className='bpf-f-photo-tools bpf-nc-photo';bar.tabIndex=-1;
  const label=document.createElement('label');label.textContent='Foto do F:';
- const select=document.createElement('select');select.setAttribute('aria-label','Selecionar F, resultado e linha ou grupo');label.append(select);
+ const select=document.createElement('select');select.setAttribute('aria-label','Selecionar F e resultado');label.append(select);
  const typeLabel=document.createElement('label');typeLabel.textContent='Tipo de foto';
  const type=document.createElement('select');type.setAttribute('aria-label','Tipo de foto');
- for(const [v,t] of [['evidence','Evidência da OBS/NC ou avaliação'],['document','Documento conferido']]){const o=document.createElement('option');o.value=v;o.textContent=t;type.append(o);}typeLabel.append(type);
+ for(const [v,t] of [['assessment','Evidência da avaliação'],['obs','Evidência da OBS'],['nc','Evidência da NC'],['document','Documento conferido']]){const o=document.createElement('option');o.value=v;o.textContent=t;type.append(o);}typeLabel.append(type);
  const nameLabel=document.createElement('label');nameLabel.textContent='Identificação do documento (opcional)';
  const name=document.createElement('input');name.type='text';name.maxLength=80;name.placeholder='Ex.: POP de higienização';nameLabel.append(name);
  const button=document.createElement('button');button.type='button';button.textContent='Anexar fotos do F';
  const status=document.createElement('span');status.setAttribute('role','status');
- bar.append(label,typeLabel,nameLabel,button,status);editor.append(bar);
- let list=[],filter=null,optionLabel='',preferred='';
+ const units=document.createElement('fieldset');units.className='bpf-photo-units';
+ bar.append(label,typeLabel,nameLabel,units,button,status);editor.append(bar);
+ let list=[],filter=null,optionLabel='',selectedUnits=new Set(),unitGroup='';
+ const groupResult=item=>item.answer==='1'?(type.value==='obs'?'SIM (OBS)':item.result):item.answer==='0'?(type.value==='nc'?'NÃO (NC)':item.result):'Documento conferido';
+ function renderUnits(){
+  const group=list.find(g=>g.id===select.value);
+  if(unitGroup!==group?.id){selectedUnits.clear();unitGroup=group?.id||'';}
+  const labels=group?.items.map(x=>x.unit).filter(Boolean)||[];
+  const unique=[...new Set(labels)];
+  for(const u of selectedUnits)if(!unique.includes(u))selectedUnits.delete(u);
+  if(filter?.individual&&unique.length===1)selectedUnits.add(unique[0]);
+  units.hidden=!group||unique.length<=1&&unique[0]==='Estabelecimento';
+  units.replaceChildren();
+  const legend=document.createElement('legend');legend.textContent='Unidades da foto (opcional)';units.append(legend);
+  function check(caption,checked,onchange){
+   const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=checked;c.onchange=()=>{onchange(c.checked);renderUnits();};l.append(c,document.createTextNode(caption));units.append(l);
+  }
+  if(unique.length>1)check('Todas',unique.every(u=>selectedUnits.has(u)),checked=>{selectedUnits=new Set(checked?unique:[]);});
+  for(const u of unique)check(u,selectedUnits.has(u),checked=>{if(checked)selectedUnits.add(u);else selectedUnits.delete(u);});
+ }
  function refresh(message=''){
   const previous=select.value,documents=type.value==='document';
   nameLabel.hidden=!documents;button.textContent=documents?'Anexar fotos do documento':'Anexar fotos do F';
-  list=eligible(page,row,documents);
+  let items=eligible(page,row,documents);
+  if(type.value==='obs')items=items.filter(item=>item.answer==='1');
+  if(type.value==='nc')items=items.filter(item=>item.answer==='0');
   if(filter){
-   let matched=list.filter(item=>item.panelId===filter.panelId&&item.answer===filter.answer);
-   if(documents&&!matched.length)matched=list.filter(item=>item.panelId===filter.panelId&&!item.answer);
+   let matched=items.filter(item=>item.panelId===filter.panelId&&item.answer===filter.answer);
+   if(documents&&!matched.length)matched=items.filter(item=>item.panelId===filter.panelId&&!item.answer);
    if(filter.individual){const exact=matched.filter(item=>item.entryIds.includes(filter.individual.id));if(exact.length)matched=exact;}
-   list=matched;
+   items=matched;
   }
+  const groups=new Map();
+  for(const item of items){
+   const id=item.panelId+'|'+item.answer;
+   if(!groups.has(id))groups.set(id,{...item,id,items:[]});
+   groups.get(id).items.push(item);
+  }
+  list=[...groups.values()];
   select.replaceChildren();
-  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=list.length?'Selecione a unidade / resultado':'Nenhuma opção disponível';select.append(placeholder);
-  for(const item of list){const o=document.createElement('option');o.value=item.id;o.textContent=item.f+' — '+item.unit+' — '+item.result+(optionLabel?' — '+optionLabel:'');select.append(o);}
-  const wanted=preferred||previous;
-  if(list.some(item=>item.id===wanted))select.value=wanted;
+  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=list.length?'Selecione F e resultado':'Nenhuma opção disponível';select.append(placeholder);
+  for(const item of list){const o=document.createElement('option');o.value=item.id;o.textContent=item.f+' — '+groupResult(item);select.append(o);}
+  if(list.some(item=>item.id===previous))select.value=previous;
   else if(list.length===1)select.value=list[0].id;
   else select.value='';
-  preferred='';button.disabled=!select.value;
-  status.textContent=message||(list.length?(documents?'Identifique o documento e selecione uma ou mais fotos.':'Selecione uma ou mais fotos. A legenda identifica item, F, unidade e resultado (OBS ou NC quando houver texto).'):'Marque SIM ou NÃO no F. Para foto de NÃO, preencha também a NC; para um documento conferido, altere o tipo de foto.');
+  renderUnits();button.disabled=!select.value;
+  status.textContent=message||(list.length?(documents?'Identifique o documento e selecione uma ou mais fotos.':'O vínculo com o F e o resultado já está definido. Marque uma ou mais unidades somente se desejar identificá-las.'):'Marque SIM ou NÃO no F. Para foto de NÃO, preencha também a NC; para um documento conferido, altere o tipo de foto.');
  }
  const clear=document.createElement('button');clear.type='button';clear.textContent='Mostrar todos os F';clear.style.cssText='background:#e5f1f7;color:#17445c;border:1px solid #a9c5d5';clear.hidden=true;bar.insertBefore(clear,status);
  clear.onclick=()=>{filter=null;optionLabel='';clear.hidden=true;select.value='';refresh();};
- select.onchange=()=>{button.disabled=!select.value;};
- type.onchange=()=>{select.value='';refresh();};
+ select.onchange=()=>{renderUnits();button.disabled=!select.value;};
+ type.onchange=()=>{select.value='';selectedUnits.clear();unitGroup='';if(filter&&((type.value==='obs'&&filter.answer==='0')||(type.value==='nc'&&filter.answer==='1'))){filter=null;optionLabel='';clear.hidden=true;}refresh();};
  button.onclick=()=>{
   const selected=select.value;refresh();
   const picked=list.find(item=>item.id===selected);if(!picked)return;
@@ -143,15 +173,14 @@ window.bpfAddPhotoFromF=function(editor,row,page){
   const options=D.fields?.BPF_PhotoProcess_Imagem1?.options||[];
   const process=options.find(option=>option.split(/\s/)[0]===processCode)||processCode;
   const documents=type.value==='document',docName=name.value.trim();
-  let result=picked.result;
-  if(filter?.individual&&String(filter.area.value||'').trim()&&picked.answer==='1')result='SIM (OBS)';
+  const result=groupResult(picked);
   // Identificação prioritária antes das descrições, para caber na legenda já existente.
-  const location=['Item '+row.code,picked.f,documents?'DOCUMENTO'+(picked.answer?' — '+result:''):result,picked.unit,documents?docName:'',optionLabel].filter(Boolean).join(' — ').slice(0,120);
+  const location=['Item '+row.code,picked.f,documents?'DOCUMENTO'+(picked.answer?' — '+result:''):result,[...selectedUnits].join(' + '),documents?docName:'',optionLabel].filter(Boolean).join(' — ').slice(0,120);
   chooseImage('',{process,location,status});
  };
  contexts.set(editor.closest('#bpf-editor')||editor,{code:row.code,row,jump(request){
-  filter=request;optionLabel=request.individual?.label||'';clear.hidden=false;type.value='evidence';select.value='';
-  refresh('Foto vinculada a '+fLabel(row,bpfPanels(page,row).find(p=>p.id===request.panelId)||{id:request.panelId})+' — '+(request.answer==='0'?'NÃO (NC)':String(request.area.value||'').trim()?'SIM (OBS)':'SIM')+'. Se houver mais de uma unidade, selecione a correspondente.');
+  filter=request;optionLabel=request.individual?.label||'';clear.hidden=false;type.value=request.answer==='0'?'nc':'obs';select.value='';selectedUnits.clear();unitGroup='';
+  refresh('Foto vinculada a '+fLabel(row,bpfPanels(page,row).find(p=>p.id===request.panelId)||{id:request.panelId})+' — '+(request.answer==='0'?'NÃO (NC)':'SIM (OBS)')+'. Marque uma ou várias unidades, se desejar.');
   if(!list.length)refresh();
   bar.scrollIntoView({behavior:'smooth',block:'start'});select.focus({preventScroll:true});
  }});
