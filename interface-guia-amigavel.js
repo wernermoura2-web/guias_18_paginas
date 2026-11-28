@@ -166,7 +166,7 @@
       // O Guia em Branco já está sincronizado com as páginas do HTML.
       // Não usar o antigo .pdf.b64, nem repintar parcialmente as células F.
       const isBlankGuide=fileName==='Guia_BPF_APPCC_Em_Branco_18_Paginas.pdf';
-      const source='./impressao/'+fileName+(isBlankGuide?'':'.b64')+'?v=20261128-v122-fotos-grupos';
+      const source='./impressao/'+fileName+(isBlankGuide?'':'.b64')+'?v=20261128-v123-manual-fotos';
       const response=await fetch(source,{cache:'reload'});
       if(!response.ok)throw new Error('PDF indisponível');
       const bytes=isBlankGuide
