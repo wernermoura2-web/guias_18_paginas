@@ -37,7 +37,7 @@ progress{width:100%;height:12px;accent-color:var(--accent);border-radius:12px}.r
 <details class="video-panel" id="videoPanel"><summary>Vídeo demonstrativo — 36 segundos</summary><p class="sub">Demonstração ilustrativa dos cliques em uma interface simulada. O texto na tela permite acompanhar sem áudio.</p><video id="moduleVideo" controls playsinline preload="none" aria-label="Vídeo demonstrativo do módulo"></video><div id="extraVideo" hidden><h3 id="extraVideoTitle">Outras informações — 36 segundos</h3><video id="complementVideo" controls playsinline preload="none" aria-label="Vídeo demonstrativo complementar"></video></div></details>
 <h3 id="stepTitle" style="margin-top:16px"></h3><p id="stepText"></p>
 <figure id="screenshot" class="screens" hidden><img id="shot" alt=""><figcaption id="caption"></figcaption></figure>
-<div class="exercise"><p id="prompt"></p><div class="choices" id="choices"></div><div class="row" style="margin-top:12px"><button class="primary" id="submitAnswer" disabled>Confirmar resposta</button><button id="retryAnswer" hidden>Iniciar nova tentativa</button></div><div id="feedback" class="feedback" role="status"></div></div>
+<div class="exercise"><p id="prompt"></p><div class="choices" id="choices"></div><div class="row" style="margin-top:12px"><button class="primary" id="submitAnswer" disabled>Confirmar resposta</button></div><div id="feedback" class="feedback" role="status"></div></div>
 <div class="nav"><button id="prev">Anterior</button><button class="primary" id="next" disabled>Próximo passo</button></div>
 <p class="sub">Exercício simulado: nenhuma ação modifica o Guia ou seus arquivos.</p><a id="manualRef" target="_blank" rel="noopener">Ver orientação no manual</a>
 </section>
@@ -45,7 +45,7 @@ progress{width:100%;height:12px;accent-color:var(--accent);border-radius:12px}.r
 <div id="certificate">
 <p><strong>CAPACITAÇÃO NO GUIA BPF/APPCC</strong></p><h1>Comprovante de conclusão</h1>
 <p>Participante</p><div id="certName" class="cert-name"></div>
-<p>Concluiu os oito tutoriais interativos de uso do Guia de Avaliação de Risco, respondeu corretamente às avaliações de aprendizagem e executou a prática em cenário de treinamento.</p>
+<p>Concluiu os oito tutoriais interativos de uso do Guia de Avaliação de Risco, respondeu às avaliações de aprendizagem e executou a prática em cenário de treinamento.</p>
 <ul id="certList" class="cert-list"></ul><p><strong id="certResult"></strong></p><p id="certPractice"></p><p id="certDate"></p>
 <p class="cert-foot">Comprovante gerado pelo aplicativo a partir do progresso local declarado. Não constitui certificado institucional assinado, validação de identidade ou registro de frequência. Guarde uma cópia e encaminhe ao responsável pela capacitação, conforme orientação recebida.</p>
 </div>
@@ -116,11 +116,12 @@ $('videoPanel').addEventListener('toggle',()=>{if(!$('videoPanel').open){$('modu
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');if(saved&&typeof saved==='object')Object.assign(profiles,saved);}catch(_){}
 function persist(){if(!state)return;profiles[personKey]=state;try{localStorage.setItem(KEY,JSON.stringify(profiles));}catch(_){$('message').textContent='Não foi possível guardar o progresso neste navegador; mantenha esta página aberta.';}}
 const total=()=>modules.reduce((n,m)=>n+m.steps.length,0),questions=()=>modules.reduce((n,m)=>n+m.steps.filter(s=>s.title==='Avaliação de aprendizagem').length,0);
-function completed(i){return modules[i].steps.every((_,j)=>state?.done?.[i]?.[j]===true)}
+function stepCompleted(i,j){return state?.done?.[i]?.[j]===true||!!state?.responses?.[i+':'+j];}
+function completed(i){return modules[i].steps.every((_,j)=>stepCompleted(i,j))}
 function count(){return modules.filter((_,i)=>completed(i)).length}
 function practices(){try{const p=JSON.parse(localStorage.getItem('bpf-capacitacao-pratica-v1')||'{}');return Object.values(p[personKey]?.completed||{}).filter(x=>x.title&&x.finished)}catch(_){return []}}
 function show(which){for(const id of ['home','lesson','certScreen'])$(id).hidden=id!==which;document.body.classList.toggle('cert-ready',which==='certScreen'&&!!state&&count()===modules.length&&practices().length>0);if(which==='lesson')syncVideo();else{$('moduleVideo').pause();$('complementVideo').pause();}window.scrollTo(0,0)}
-function showHome(){show('home');$('progressCard').hidden=!state;if(!state)return;const n=count(),practical=practices();$('welcome').textContent='Participante: '+state.name;$('score').textContent=n+' de 8 módulos';$('progress').value=n;$('progressText').textContent=n===8?'Módulos teóricos concluídos.':'Conclua todos os passos e avaliações dos módulos.';$('practiceStatus').textContent=practical.length?practical.length+' cenário(s) concluído(s): '+practical.map(x=>x.title).join('; '):'Nenhum cenário concluído.';$('modules').replaceChildren();modules.forEach((m,i)=>{const b=document.createElement('button');b.className='module';b.type='button';const title=document.createElement('strong');title.textContent=(i+1)+'. '+m.title;const d=document.createElement('span');d.className='sub';d.textContent=m.desc;const badge=document.createElement('span');badge.className='badge';badge.textContent=completed(i)?'Concluído — revisar':state.done[i]?.some(Boolean)?'Em andamento — continuar':'Iniciar tutorial';b.append(title,d,badge);b.onclick=()=>{mod=i;step=m.steps.findIndex((_,j)=>!state.done[i]?.[j]);if(step<0)step=0;render();};$('modules').append(b);});const ready=n===8&&practical.length>0;$('makeCert').disabled=!ready;$('certHint').textContent=ready?'Use Salvar em PDF para guardar e enviar o comprovante.':'O comprovante é liberado após todos os módulos teóricos e pelo menos um cenário prático.'}
+function showHome(){show('home');$('progressCard').hidden=!state;if(!state)return;const n=count(),practical=practices();$('welcome').textContent='Participante: '+state.name;$('score').textContent=n+' de 8 módulos';$('progress').value=n;$('progressText').textContent=n===8?'Módulos teóricos concluídos.':'Conclua todos os passos e avaliações dos módulos.';$('practiceStatus').textContent=practical.length?practical.length+' cenário(s) concluído(s): '+practical.map(x=>x.title).join('; '):'Nenhum cenário concluído.';$('modules').replaceChildren();modules.forEach((m,i)=>{const b=document.createElement('button');b.className='module';b.type='button';const title=document.createElement('strong');title.textContent=(i+1)+'. '+m.title;const d=document.createElement('span');d.className='sub';d.textContent=m.desc;const badge=document.createElement('span');badge.className='badge';badge.textContent=completed(i)?'Concluído — revisar':state.done[i]?.some(Boolean)?'Em andamento — continuar':'Iniciar tutorial';b.append(title,d,badge);b.onclick=()=>{mod=i;step=m.steps.findIndex((_,j)=>!stepCompleted(i,j));if(step<0)step=0;render();};$('modules').append(b);});const ready=n===8&&practical.length>0;$('makeCert').disabled=!ready;$('certHint').textContent=ready?'Use Salvar em PDF para guardar e enviar o comprovante.':'O comprovante é liberado após todos os módulos teóricos e pelo menos um cenário prático.'}
 $('enroll').onsubmit=e=>{e.preventDefault();const name=$('person').value.trim().replace(/\s+/g,' ');if(name.length<3){$('message').textContent='Informe seu nome completo.';return;}personKey=name.toLocaleLowerCase('pt-BR');const prior=Object.prototype.hasOwnProperty.call(profiles,personKey)?profiles[personKey]:null;state=prior&&Array.isArray(prior.done)?prior:{name,done:modules.map(m=>m.steps.map(()=>false)),finished:null};state.name=name;try{sessionStorage.setItem('bpf-capacitacao-participante',name)}catch(_){}persist();showHome();$('progressCard').scrollIntoView({block:'start'});};
 $('switchUser').onclick=()=>{persist();state=null;personKey='';$('person').value='';showHome();$('person').focus();};
 let selectedChoice=null;
@@ -140,12 +141,11 @@ function updateAnswerControls(){
  }
  $('submitAnswer').hidden=locked;
  $('submitAnswer').disabled=locked||selectedChoice===null;
- $('retryAnswer').hidden=!result||result.correct;
- $('next').disabled=state.done[mod]?.[step]!==true;
+ $('next').disabled=!stepCompleted(mod,step);
  $('feedback').className='feedback';
  if(result){
   $('feedback').classList.add(result.correct?'good':'bad');
-  $('feedback').textContent=(result.correct?'Correto! ':'Resposta incorreta. A alternativa correta é “'+s.choices[s.correct]+'”. ')+s.why+' Resposta confirmada e bloqueada.'+(!result.correct?' Para responder novamente, inicie uma nova tentativa; o registro anterior será preservado.':'');
+  $('feedback').textContent=(result.correct?'Correto! ':'Resposta incorreta. A alternativa correta é “'+s.choices[s.correct]+'”. ')+s.why+' Resposta confirmada e bloqueada.'+' Você pode avançar para o próximo passo.';
  }else if(legacy){
   $('feedback').textContent='Etapa concluída na versão anterior. O progresso foi preservado; as respostas desta etapa estão bloqueadas.';
  }else{
@@ -178,16 +178,12 @@ $('submitAnswer').onclick=()=>{
  if(!state.responses||typeof state.responses!=='object')state.responses={};
  if(!Array.isArray(state.answerHistory))state.answerHistory=[];
  state.responses[responseKey()]=result;state.answerHistory.push({...result});
- state.done[mod][step]=result.correct;
+ state.done[mod][step]=true;
  if(count()===8&&!state.finished)state.finished=new Date().toISOString();
  persist();updateAnswerControls();
 };
-$('retryAnswer').onclick=()=>{
- const result=savedResponse();if(!result||result.correct)return;
- delete state.responses[responseKey()];persist();render();
-};
-$('prev').onclick=()=>{if(step>0){step--;render();}};$('next').onclick=()=>{if(!state.done[mod]?.[step])return;if(step+1<modules[mod].steps.length){step++;render();}else showHome();};$('backHome').onclick=showHome;
-$('makeCert').onclick=()=>{const practical=practices();if(count()!==modules.length||!practical.length)return;if(!state.finished){state.finished=new Date().toISOString();persist();}$('certName').textContent=state.name;$('certList').replaceChildren();for(const m of modules){const li=document.createElement('li');li.textContent=m.title;$('certList').append(li);}$('certResult').textContent='8 de 8 módulos concluídos • '+questions()+' questões de avaliação respondidas corretamente';$('certPractice').textContent='Prática concluída: '+practical.map(x=>x.title+' ('+x.level+')').join('; ');const date=[state.finished,...practical.map(x=>x.finished)].sort().at(-1);$('certDate').textContent='Conclusão: '+new Date(date).toLocaleString('pt-BR',{dateStyle:'long',timeStyle:'short'});show('certScreen');};$('printCert').onclick=()=>{if(count()===8&&practices().length)window.print()};$('returnCert').onclick=showHome;
+$('prev').onclick=()=>{if(step>0){step--;render();}};$('next').onclick=()=>{if(!stepCompleted(mod,step))return;if(step+1<modules[mod].steps.length){step++;render();}else showHome();};$('backHome').onclick=showHome;
+$('makeCert').onclick=()=>{const practical=practices();if(count()!==modules.length||!practical.length)return;if(!state.finished){state.finished=new Date().toISOString();persist();}$('certName').textContent=state.name;$('certList').replaceChildren();for(const m of modules){const li=document.createElement('li');li.textContent=m.title;$('certList').append(li);}$('certResult').textContent='8 de 8 módulos concluídos • '+questions()+' questões de avaliação respondidas';$('certPractice').textContent='Prática concluída: '+practical.map(x=>x.title+' ('+x.level+')').join('; ');const date=[state.finished,...practical.map(x=>x.finished)].sort().at(-1);$('certDate').textContent='Conclusão: '+new Date(date).toLocaleString('pt-BR',{dateStyle:'long',timeStyle:'short'});show('certScreen');};$('printCert').onclick=()=>{if(count()===8&&practices().length)window.print()};$('returnCert').onclick=showHome;
 try{$('person').value=sessionStorage.getItem('bpf-capacitacao-participante')||'';}catch(_){}
 showHome();
 </script>
