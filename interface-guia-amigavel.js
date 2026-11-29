@@ -625,3 +625,5 @@
  document.head.appendChild(script);
 })();
 
+
+(()=>{if(window.top!==window.self||document.getElementById("bpf-main-navigation"))return;const s=document.createElement("script");s.src=new URL("./menu-principal.js?v=20261129-ses-menu",document.currentScript?.src||location.href).href;document.head.append(s);})();
