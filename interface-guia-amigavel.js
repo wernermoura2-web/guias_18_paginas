@@ -204,7 +204,7 @@
   const root=document.createElement('section');root.id='bpf-ui-hub';root.className='bpf-ui-hub';root.setAttribute('aria-label','Menu do Guia de Avaliação de Risco');
   const heading=document.createElement('h2');heading.textContent='Menu do guia';root.appendChild(heading);
   makeNav(root,save);
-  const tutorial=document.createElement('a');tutorial.className='bpf-ui-action';tutorial.href='./tutoriais-guia.html?v=20261128-v129-envio-ses';tutorial.target='_blank';tutorial.rel='noopener';tutorial.textContent='Tutoriais e capacitação';tutorial.style.cssText='display:flex;align-items:center;justify-content:center;margin:8px 0 16px;width:100%;min-height:44px;text-decoration:none';root.appendChild(tutorial);
+  const tutorial=document.createElement('a');tutorial.className='bpf-ui-action';tutorial.href='./index.html';tutorial.target='_top';tutorial.textContent='Menu principal';tutorial.style.cssText='display:flex;align-items:center;justify-content:center;margin:8px 0 16px;width:100%;min-height:44px;text-decoration:none';root.appendChild(tutorial);
   const lbl=document.createElement('div');lbl.className='bpf-ui-label';lbl.textContent='ARQUIVOS E RELATÓRIOS';root.appendChild(lbl);
   const actions=document.createElement('div');actions.className='bpf-ui-actions';
   actions.append(makeButton('Salvar arquivo',save,true),makeButton('Abrir preenchimento',open),makeButton('Imprimir PDF',pdf));
@@ -626,4 +626,4 @@
 })();
 
 
-(()=>{if(window.top!==window.self||document.getElementById("bpf-main-navigation"))return;const s=document.createElement("script");s.src=new URL("./menu-principal.js?v=20261129-ses-menu",document.currentScript?.src||location.href).href;document.head.append(s);})();
+
