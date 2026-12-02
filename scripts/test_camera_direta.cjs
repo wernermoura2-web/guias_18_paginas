@@ -42,9 +42,11 @@ const tick=()=>new Promise(r=>setImmediate(r));
  // Exercise the actual importer, encoder and allocation functions from served HTML.
  // This catches scope errors introduced by later service-worker transformations.
  const full=harness(null,true),editor={bpfCancelled:false},status={textContent:'',closest:()=>editor};
- const evidence={process:'4.1 Captação',location:'Item 4.1.1 — F1 — NÃO (NC) — Captação 1',status};
+ let insertedSlot;
+ const evidence={process:'4.1 Captação',location:'Item 4.1.1 — F1 — NÃO (NC) — Captação 1',status,onInserted:slot=>{insertedSlot=slot}};
  const real=full.context.chooseImage('',evidence,true);await tick();full.button('Fotografar').onclick();full.button('Usar foto').onclick();await real;
  assert(full.context.images.Imagem1?.startsWith('data:image/jpeg;base64,'));
+ assert.equal(insertedSlot,'Imagem1');
  assert.equal(full.context.values.BPF_PhotoProcess_Imagem1,evidence.process);
  assert.equal(full.context.values.BPF_PhotoLocation_Imagem1,evidence.location);
  assert(status.textContent.startsWith('1 foto(s) inserida(s)'));assert.equal(full.context.syncCalls,1);

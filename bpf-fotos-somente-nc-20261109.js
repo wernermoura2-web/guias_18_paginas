@@ -116,8 +116,10 @@ window.bpfAddPhotoFromF=function(editor,row,page){
  const camera=document.createElement('button');camera.type='button';camera.textContent='Tirar foto';
  camera.title='Abrir a câmera para fotografar e anexar ao F selecionado';
  const status=document.createElement('span');status.setAttribute('role','status');
+ const view=document.createElement('button');view.type='button';view.textContent='Salvar e ver foto';view.hidden=true;
+ const preview=document.createElement('img');preview.alt='Última foto anexada';preview.hidden=true;preview.style.cssText='max-width:180px;max-height:130px;object-fit:contain;border-radius:6px;flex:0 0 auto';
  const units=document.createElement('fieldset');units.className='bpf-photo-units';
- bar.append(label,typeLabel,nameLabel,units,button,camera,status);editor.append(bar);
+ bar.append(label,typeLabel,nameLabel,units,button,camera,status,preview,view);editor.append(bar);
  let list=[],filter=null,optionLabel='',selectedUnits=new Set(),unitGroup='';
  const groupResult=item=>item.answer==='1'?(type.value==='obs'?'SIM (OBS)':item.result):item.answer==='0'?(type.value==='nc'?'NÃO (NC)':item.result):'Documento conferido';
  function renderUnits(){
@@ -183,7 +185,21 @@ window.bpfAddPhotoFromF=function(editor,row,page){
   const input=document.querySelector('#imageInput');
   if(capture)input.setAttribute('capture','environment');else input.removeAttribute('capture');
   input.multiple=!capture;
-  chooseImage('',{process,location,status,capture});
+  chooseImage('',{process,location,status,capture,onInserted(slot){
+   const widget=D.widgets.find(w=>w.name===slot&&w.page>=15);
+   const image=images[slot];
+   if(!widget||!image){status.textContent='A foto não foi localizada na galeria. Tente novamente.';return;}
+   preview.src=image;preview.hidden=false;view.hidden=false;
+   const index=bpfGallerySlotNames(bpfCurrentPhotoPages()).indexOf(slot);
+   status.textContent+=' Local: Fotos '+(Math.floor(index/12)+1)+', posição '+(index%12+1)+'. Salve e confira.';
+   view.onclick=()=>{
+    const dlg=bar.closest('#bpf-editor');
+    if(dlg&&!bpfDismissEditor())return;
+    sync();
+    const nav=document.querySelector('#nav');nav.value=String(widget.page);nav.dispatchEvent(new Event('change',{bubbles:true}));
+    requestAnimationFrame(()=>{const cell=Array.from(document.querySelectorAll('[data-image]')).find(el=>el.dataset.image===slot);if(cell){cell.scrollIntoView({block:'center'});if(!cell.querySelector('img')&&images[slot]){const img=new Image();img.src=images[slot];img.alt='Imagem anexada';cell.replaceChildren(img);}}});
+   };
+  }});
  }
  button.onclick=()=>attachPhoto(false);
  camera.onclick=()=>attachPhoto(true);
