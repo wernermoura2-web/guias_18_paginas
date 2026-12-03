@@ -37,11 +37,11 @@ for(const [code,ids] of Object.entries(target)){
   if(code==='4.1.3'&&id===2){
    const selects=walk(info[0]).filter(n=>n.tagName==='SELECT');assert.equal(selects.length,3);
    assert(selects.every(s=>s.disabled));first.checked=true;first.onchange();assert(selects.every(s=>!s.disabled));
-   for(const select of selects){select.value='';select.onchange();assert(select.parentElement.children[0].textContent.startsWith('Os registros incluem '));assert(select.parentElement.children[0].textContent.endsWith('?'));select.value='0';select.onchange();assert(select.parentElement.children[0].textContent.startsWith('Os registros não incluem '));}
+   for(const select of selects){select.value='';select.onchange();assert(select.parentElement.children[0].textContent.startsWith('Os registros incluem '));assert(select.parentElement.children[0].caption.endsWith('?'));select.value='0';select.onchange();assert(select.parentElement.children[0].textContent.startsWith('Os registros não incluem '));}
    no.checked=true;no.onchange();assert(selects.every(s=>s.disabled));assert(!JSON.stringify(water.report(page,row,panel,values)).includes('Os registros não incluem'));
   }
   if(code==='4.1.3'&&id===0){
-   const select=walk(info[0]).find(n=>n.tagName==='SELECT'&&n.parentElement?.textContent.includes('Existe telemetria em linha?'));assert(select,'telemetria deve ter seletor Sim/Não');
+   const select=walk(info[0]).find(n=>n.tagName==='SELECT'&&n.parentElement?.textContent.includes('Existe telemetria em linha?'));assert(select,'telemetria deve ter seletor Sim/Não');assert(select.parentElement.textContent.includes('Portaria DNPM 374/2009, item 4.3.2'));
    const line=select.parentElement,detail=walk(line).find(n=>n.className==='bpf-water-detail');assert(detail&&detail.hidden,'tipos fechados sem resposta');
    select.value='1';select.onchange();assert(line.textContent.includes('Existe telemetria em linha'));assert(!detail.hidden,'tipos abertos com Sim');
    select.value='0';select.onchange();assert(line.textContent.includes('Não existe telemetria em linha'));assert(detail.hidden,'tipos fechados com Não');
@@ -54,7 +54,7 @@ for(const [code,ids] of Object.entries(target)){
   }
   if(code==='4.3.3'){
    const device=walk(info[0]).find(n=>n.tagName==='SELECT');
-   device.value='';device.onchange();assert(device.parentElement.children[0].textContent.endsWith('?'));
+   device.value='';device.onchange();assert(device.parentElement.children[0].caption.endsWith('?'));
    device.value='0';device.onchange();const negative=device.parentElement.children[0].textContent;
    assert(negative.includes('não')||negative.includes('Não'));assert(JSON.stringify(water.report(page,row,panel,values)).includes(negative));
   }
@@ -66,6 +66,9 @@ for(const [code,ids] of Object.entries(target)){
    nf.value='';nf.onchange();assert(nf.parentElement.textContent.includes('Foi apresentada a nota fiscal com as especificações do material?'));
    cert.value='0';cert.onchange();assert(cert.parentElement.textContent.includes('Não foi apresentado certificado / declaração de grau alimentício'));
    nf.value='1';nf.onchange();assert(nf.parentElement.textContent.includes('Foi apresentada a nota fiscal com as especificações do material'));
+   assert(nf.parentElement.textContent.includes('(BPF)'));
+   const annotated=water.report(page,row,panel,values).flatMap(x=>x.checklist).join(' ');
+   assert(annotated.includes('(BPF)')&&annotated.includes('ANM 193/2024, art. '+(code==='4.2.2'?'13':'17')+' / BPF'));
    const key='BPF_LineInfo_'+page.page+'_'+code.replace(/\./g,'_')+'_F1';
    values[key]=JSON.stringify({certificado:{answer:'0'},declaracao:{answer:'1'},'nota-fiscal':{answer:'0'}});
    const rebuilt=new Node('fieldset');water.render(rebuilt,page,row,panel);
@@ -104,8 +107,8 @@ for(const [code,ids] of Object.entries(target)){
    for(const question of questions){
     const select=walk(info[0]).find(n=>n.tagName==='SELECT'&&n.parentElement.children[0]?.textContent.includes(question));
     assert(select,code+' '+question);
-    select.value='';select.onchange();assert(select.parentElement.children[0].textContent.endsWith('?'));
-    select.value='1';select.onchange();assert(!select.parentElement.children[0].textContent.endsWith('?'));
+    select.value='';select.onchange();assert(select.parentElement.children[0].caption.endsWith('?'));
+    select.value='1';select.onchange();assert(!select.parentElement.children[0].caption.endsWith('?'));
     select.value='0';select.onchange();assert(select.parentElement.children[0].textContent.startsWith('Não '));
     assert(JSON.stringify(water.report(page,row,panel,values)).includes(select.parentElement.children[0].textContent));
    }
@@ -113,9 +116,9 @@ for(const [code,ids] of Object.entries(target)){
   if(id===1||id===2){
    for(const select of walk(info[0]).filter(n=>n.tagName==='SELECT'&&n.children.some(o=>o.value==='1'&&o.textContent==='Sim')&&n.children.some(o=>o.value==='0'&&o.textContent==='Não'))){
     const previous=select.value;select.value='';select.onchange();
-    assert(select.parentElement.children[0].textContent.endsWith('?'),code+' F2 pergunta com interrogação');
-    select.value='1';select.onchange();assert(!select.parentElement.children[0].textContent.endsWith('?'));
-    select.value='0';select.onchange();assert(!select.parentElement.children[0].textContent.endsWith('?'));
+    assert(select.parentElement.children[0].caption.endsWith('?'),code+' F2 pergunta com interrogação');
+    select.value='1';select.onchange();assert(!select.parentElement.children[0].caption.endsWith('?'));
+    select.value='0';select.onchange();assert(!select.parentElement.children[0].caption.endsWith('?'));
     select.value=previous;select.onchange();
    }
   }
@@ -230,7 +233,7 @@ console.log('4.1.3 F1: quadro único também com preenchimento antigo e parcial'
  const panel={id:0,label:'F1',entries:r.scopes.map(s=>({scope:s,index:0,name:phraseName(s,0),phrase:s.phrases[0]}))};
  const card=new Node('fieldset');water.renderPackagingPopInfo(card,p,r,panel);
  const select=walk(card).find(n=>n.tagName==='SELECT');
- select.value='';select.onchange();assert(select.parentElement.children[0].textContent.endsWith('?'));
+ select.value='';select.onchange();assert(select.parentElement.children[0].caption.endsWith('?'));
  select.value='0';select.onchange();assert(select.parentElement.children[0].textContent.includes('não estão disponíveis'));
  select.value='1';select.onchange();assert(select.parentElement.children[0].textContent.includes('estão disponíveis e atualizados'));
 }
@@ -296,7 +299,7 @@ ctx.document.createTextNode=t=>t;
  selects[0].value='terceiros';selects[0].onchange();
  assert(!selects[1].parentElement.hidden&&!selects[2].parentElement.hidden&&selects[3].parentElement.hidden);
  selects[2].value='1';selects[2].onchange();
- assert(selects[2].parentElement.textContent.includes('manualmente e diretamente no transportador aéreo'));
+ assert(selects[2].parentElement.textContent.includes('manualmente e diretamente na esteira para o transportador aéreo'));
  selects[1].value='1';selects[1].onchange();
  assert(selects[1].parentElement.textContent.includes('de forma automática'));
  assert(selects[2].parentElement.hidden&&!selects[3].parentElement.hidden);
@@ -320,15 +323,15 @@ ctx.document.createTextNode=t=>t;
 }
 {
  const samplingValues={BPF_Sampling_4104_mensal_plano:'1'};
- const win={Guia:{values:samplingValues}};
+ const win={Guia:{values:samplingValues},BPFComplementReferences:ctx.BPFComplementReferences};
  const samplingContext={window:win,document:{readyState:'loading',addEventListener(){}},bpfGroupNoteName:()=>'',bpfAnswerLabel:()=>'',bpfChecklistSelected:()=>[],bpfChecklistKey:()=>'',bpfNoteName:()=>''};
  vm.runInNewContext(fs.readFileSync('bpf-amostragem-4104.js','utf8'),samplingContext);
  const p={page:11},r={code:'4.10.4'},panels=[{id:0,entries:[{name:'f1'}]}];
- assert(win.bpfSamplingAnnex404(p,r,panels,samplingValues)[0].checklist.includes('O plano de amostragem prevê a análise mensal terceirizada'));
+ assert(win.bpfSamplingAnnex404(p,r,panels,samplingValues)[0].checklist.includes('O plano de amostragem prevê a análise mensal terceirizada (Portaria SUVISA nº 4325/2025)'));
  samplingValues.BPF_Sampling_4104_mensal_plano='0';
- assert(win.bpfSamplingAnnex404(p,r,panels,samplingValues)[0].checklist.includes('O plano de amostragem não prevê a análise mensal terceirizada'));
+ assert(win.bpfSamplingAnnex404(p,r,panels,samplingValues)[0].checklist.includes('O plano de amostragem não prevê a análise mensal terceirizada (Portaria SUVISA nº 4325/2025)'));
  samplingValues.BPF_Sampling_4104_mensal_plano='2';
- assert(win.bpfSamplingAnnex404(p,r,panels,samplingValues)[0].checklist.includes('Resposta anterior: não se aplica — revisar'));
+ assert(win.bpfSamplingAnnex404(p,r,panels,samplingValues)[0].checklist.includes('Resposta anterior: não se aplica — revisar (Portaria SUVISA nº 4325/2025)'));
  console.log('4.10.4 F1: análise mensal, frases afirmativa/negativa e NA anterior preservado');
 }
 const reservoirPage=model.find(p=>p.rows.some(r=>r.code==='4.3.6'));

@@ -1,5 +1,12 @@
 /* Verificações de Captação e Condução, registradas por unidade e frase. */
 const bpfWaterCheck = (() => {
+
+ // Referências aprovadas para as perguntas complementares. Não alteram a avaliação, os IDs ou o armazenamento.
+ const references={"4.1.3|saneantes":"BPF","4.1.3|filtro":"Portaria DNPM 374/2009, itens 4.3.2.3 e 4.2.1","4.1.3|registro-filtro":"Portaria DNPM 374/2009, itens 4.3.2.3 e 4.3.6 / ANM 193/2024, art. 61, V","4.1.3|pop-registros":"BPF","4.1.3|telemetria":"Portaria DNPM 374/2009, item 4.3.2","4.1.3|residuo":"Ponto de Controle — Excelência","4.1.3|microbiologia":"Ponto de Controle — Excelência","4.1.3|atp":"Ponto de Controle — Excelência","4.1.3|fluorescente":"Ponto de Controle — Excelência","4.1.3|frequencia":"BPF","4.1.3|externa":"BPF","4.1.3|interior":"BPF","4.1.3|captacao":"BPF","4.2.2|certificado-declaracao":"ANM 193/2024, art. 13 / BPF","4.2.2|nota-fiscal":"BPF","4.2.2|vazamento":"BPF","4.2.2|abaulada":"BPF","4.2.2|integra":"BPF","4.2.2|corrosao":"BPF","4.2.2|emendas":"BPF","4.2.2|acesso":"ANM 193/2024, arts. 15 e 16 / BPF","4.2.7|saneantes":"BPF","4.2.7|telemetria":"ANM 193/2024, art. 61, I e VI — relacionado","4.2.7|residuo":"Ponto de Controle — Excelência","4.2.7|microbiologia":"Ponto de Controle — Excelência","4.2.7|atp":"Ponto de Controle — Excelência","4.2.7|fluorescente":"Ponto de Controle — Excelência","4.2.8|pop-desmonte":"BPF","4.2.8|registros-desmonte":"BPF","4.2.8|inspecao-visual":"BPF","4.2.8|revisao-higienizacao":"BPF","4.2.8|reparo":"BPF","4.2.8|passivacao":"BPF","4.2.8|pop-com-historico":"BPF","4.2.9|implementacao":"BPF","4.2.9|saneantes":"BPF","4.3.2|certificado-declaracao":"ANM 193/2024, art. 17 / BPF","4.3.2|nota-fiscal":"BPF","4.3.2|mistura":"BPF","4.3.2|mistura-anm":"BPF","4.3.2|integro":"BPF","4.3.2|corrosao":"BPF","4.3.2|conexoes-sanitarias":"BPF","4.3.2|sem-vincos-amassados":"BPF","4.3.2|sem-vazamento":"ANM 193/2024, art. 17 / BPF","4.3.2|escotilha-parede":"BPF","4.3.2|escotilha-teto":"ANM 193/2024, art. 18, VII — relacionado","4.3.3|device-0":"BPF","4.3.3|device-1":"ANM 193/2024, art. 18, IV / BPF","4.3.3|device-2":"BPF","4.3.3|device-3":"ANM 193/2024, art. 18, III / BPF","4.3.3|device-4":"ANM 193/2024, art. 18, II / BPF","4.3.3|device-5":"ANM 193/2024, art. 18, VI / BPF","4.3.3|device-6":"BPF","4.3.3|device-7":"BPF","4.3.3|manometro":"BPF","4.3.3|elemento":"BPF","4.3.3|torneira-filtro":"BPF","4.3.3|micro-filtro":"BPF","4.3.4|inspecao-visual":"BPF","4.3.4|revisao-higienizacao":"BPF","4.3.4|pop-registro-revisoes":"BPF","4.3.5|saneantes":"BPF","4.3.5|recirculacao":"ANM 193/2024, art. 18, V — CIP / BPF","4.3.5|telemetria":"Ponto de Controle — Excelência","4.3.5|residuo":"Ponto de Controle — Excelência","4.3.5|microbiologia":"Ponto de Controle — Excelência","4.3.5|atp":"Ponto de Controle — Excelência","4.3.5|fluorescente":"Ponto de Controle — Excelência","4.3.6|pop":"BPF","4.5.3|recepcao":"BPF","4.5.3|comprovacao":"BPF","4.5.3|identificacao":"BPF","4.5.3|validade":"BPF","4.5.3|regularizacao":"ANM 193/2024, art. 29 / BPF","4.5.3|finalidade":"ANM 193/2024, art. 29 / BPF","4.5.4|validade-garrafao":"ANM 193/2024, arts. 25 e 27 / BPF","4.6.3|embalagens-sopradas":"BPF","4.6.3|uso-imediato":"BPF","4.6.3|ar-sopro-filtrado":"Ponto de Controle — Excelência","4.6.3|analise-ar-comprimido":"Ponto de Controle — Excelência","4.6.3|transporte-ar-filtrado":"Ponto de Controle — Excelência","4.6.3|bicos-pressao":"BPF","4.6.3|sanitizantes-embalagens":"BPF","4.6.3|telemetria-concentracao":"Ponto de Controle — Excelência","4.6.4|rotulo":"ANM 193/2024, art. 27 / BPF","4.6.4|sujidade-interna":"ANM 193/2024, art. 27 / BPF","4.6.4|sujidade-externa":"ANM 193/2024, art. 27 / BPF","4.6.5|relatorio-operacao-lavadora":"ANM 193/2024, art. 31 / BPF","4.6.5|produtos-lavagem-desinfeccao":"ANM 193/2024, art. 29 / BPF","4.6.5|reposicao-produtos":"BPF","4.6.6|sem-acumulo-enxague":"BPF","4.6.6|bicos-pressao":"BPF","4.6.6|teste-arraste":"ANM 193/2024, art. 30 / BPF","4.6.6|registros-residuos":"BPF","4.6.6|instrumento-adequado":"BPF","4.6.6|enxague-final":"BPF","4.6.6|criterio-zero":"BPF","4.6.7|enxague-ozonizado":"ANM 193/2024, arts. 27, 29, 30 e 33 / BPF","4.6.7|residual-ozonizado":"ANM 193/2024, arts. 27, 29, 30 e 33 / BPF","4.6.8|declaracao":"BPF","4.6.8|analise-tampas-recebidas":"BPF","4.6.8|dupla-embalagem":"BPF","4.6.8|desinfeccao-envasadora":"BPF","4.6.8|retirada-envase":"BPF","4.6.8|armazenamento-primaria":"BPF","4.6.8|retirada-silo":"BPF","4.6.8|localizacao-silo":"BPF","4.6.8|filtro-silo":"BPF","4.6.8|transporte-silo":"BPF","4.6.8|transporte-pneumatico-silo":"BPF","4.6.8|higiene-mangote-silo":"BPF","4.6.8|transporte-taliscas-silo":"BPF","4.6.8|rota":"BPF","4.6.8|ambiente-desinfeccao":"BPF","4.6.8|transporte-tampas-envase":"BPF","4.6.8|transporte-tampas-silo":"BPF","4.6.8|analise-tampas":"BPF","4.6.8|fora-silo":"BPF","4.6.8|fora-envase":"BPF","4.6.10|origem-garrafas":"BPF","4.6.10|transporte-posicionamento-automatico":"ANM 193/2024, art. 26 / BPF","4.6.10|transporte-manual-direto":"ANM 193/2024, art. 26 / BPF","4.6.10|abastecimento-manual-dispensador":"BPF","4.6.10|soprador-filtro-ar":"BPF","4.6.10|pia-higiene-maos-transporte":"BPF","4.6.12|pop":"BPF","4.7.2|revestimento-piso":"ANM 193/2024, art. 36 / BPF","4.7.2|revestimento-parede":"ANM 193/2024, art. 36 / BPF","4.7.2|revestimento-teto":"ANM 193/2024, art. 36 / BPF","4.7.2|revestimento-porta":"ANM 193/2024, art. 36 / BPF","4.7.2|fechamento-automatico":"ANM 193/2024, arts. 37 e 40 / BPF","4.7.2|ajuste-batentes":"BPF","4.7.2|conservacao-portas":"BPF","4.7.4|pressao-positiva":"ANM 193/2024, art. 37, I","4.7.4|pressao-positiva-funciona":"ANM 193/2024, art. 37, I","4.7.4|filtro-ar-externo":"ANM 193/2024, art. 37, I","4.7.4|tipo-filtro":"ANM 193/2024, art. 37, I","4.7.4|inclinacao":"ANM 193/2024, art. 36 / BPF","4.7.4|ralo":"BPF","4.7.4|luminarias":"BPF","4.7.4|ventilacao":"ANM 193/2024, art. 37 / BPF","4.7.5|barreira-paramentacao":"ANM 193/2024, art. 40 / BPF","4.7.5|lavatorio-exclusivo":"BPF","4.7.5|torneira":"BPF","4.7.5|sabonete":"BPF","4.7.5|antisseptico":"BPF","4.7.5|secagem":"BPF","4.7.5|cartaz-lavagem-maos":"BPF","4.7.6|uniforme-limpo":"ANM 193/2024, art. 41 / BPF","4.7.6|troca-uniforme":"BPF","4.7.6|uniforme-exclusivo":"BPF","4.7.8|registros-desinfeccao-envasadora":"BPF","4.7.8|saneantes":"BPF","4.7.8|residuo":"Ponto de Controle — Excelência","4.7.8|microbiologia":"Ponto de Controle — Excelência","4.7.8|atp":"Ponto de Controle — Excelência","4.7.8|fluorescente":"Ponto de Controle — Excelência","4.10.1|manual":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|metodos-fq":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|metodos-micro":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|metodos-placas":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|completude":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|notas":"BPF","4.10.1|certificados":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|controle-insumos":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|controle-analitico":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|armazenamento":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|calibracao":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|vigencia":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|etiquetas":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|qualificacao":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|qual-vigencia":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|monitoramento":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|registros":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|rastreabilidade":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|identificacao":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|segregacao":"RDC 1.039/2026, art. 4º, IV, VI e VIII / BPF","4.10.1|equipamentos":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|funcionamento":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|insumos":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|formacao":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|autoclave":"RDC 1.039/2026, art. 4º, IV, VI e VIII / BPF","4.10.1|quarentena":"BPF","4.10.1|separacao":"BPF","4.10.3|conferencia":"BPF","4.10.3|constatacao":"BPF","4.10.4|mensal":"Portaria SUVISA nº 4325/2025","4.10.4|execucao":"BPF","4.10.4|limites":"BPF","4.10.4|mensal-reg":"Portaria SUVISA nº 4325/2025 / BPF","4.10.4|alerta":"BPF","4.10.1|autoclave-area":"RDC 1.039/2026, art. 4º, IV, VI e VIII / BPF","4.10.1|quarentena-produtos":"BPF","4.10.1|quarentena-segregacao":"BPF","4.10.1|metodo-fq":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|metodo-proprio":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|metodo-placas":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|metodos-completude":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|certificados-meios":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|registros-preparo":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|controle-negativo":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|controle-positivo":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|geladeira":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|calibracao-cert":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|calibracao-vigencia":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|calibracao-etiqueta":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|estufas-qual":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|estufas-vig":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|autoclaves-qual":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|autoclaves-vig":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|estufas-reg":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.10.1|placas-reg":"RDC 1.039/2026, art. 4º, IV — SGQ / BPF","4.7.4|inclinacao-piso":"ANM 193/2024, art. 36 / BPF","4.7.4|ralo-sifonado":"BPF","4.7.4|luminarias-protegidas":"BPF","4.5.3|Identificacao":"BPF","4.5.3|Validade":"BPF","4.5.3|Regularizacao":"ANM 193/2024, art. 29 / BPF","4.5.3|Finalidade":"ANM 193/2024, art. 29 / BPF","4.3.3|torneira":"BPF","4.3.3|microbiologia":"BPF","4.10.4|mensal_plano":"Portaria SUVISA nº 4325/2025","4.10.4|aceitacao":"BPF","4.10.4|mensal_registro":"Portaria SUVISA nº 4325/2025 / BPF","4.10.4|heterotroficas":"BPF"};
+ const refFor=(code,id)=>references[code+'|'+id]||'';
+ const withRef=(text,ref)=>ref&&text&&!String(text).endsWith(' ('+ref+')')?text+' ('+ref+')':text;
+ function showRef(node,text,ref){node.textContent=text;if(ref){const tag=document.createElement('span');tag.className='bpf-complement-reference';tag.style.cssText='font-size:.86em;color:#164a63;font-weight:600';tag.textContent=' ('+ref+')';node.append(tag);}return node;}
+ globalThis.BPFComplementReferences={refFor,withRef,showRef};
  const check = (id, label, options = {}) => ({id, label, ...options});
  const sanitizers = (label, options) => check('saneantes', label, {details:'sanitizers', ...options});
  const yes = (id, label, details) => check(id, label, {yesOnly:true, details});
@@ -802,7 +809,7 @@ const bpfWaterCheck = (() => {
  function renderReservoirFrequency(card,page,row,panel){
   const section=element('fieldset');
   section.dataset.bpfInfoBox='';
-  section.append(element('legend',visualFrequency.label));
+  section.append(showRef(element('legend'),visualFrequency.label,refFor('4.3.4','inspecao-visual')));
   for(const scope of new Set(panel.entries.map(entry=>entry.scope))){
    const unit=element('details');
    unit.dataset.bpfInfoReview='';
@@ -863,7 +870,7 @@ const bpfWaterCheck = (() => {
  ];
  function reservoirDeviceStatement(row,e,answer){
   const labels=reservoirDeviceQuestions[e.index];
-  return labels?labels[answer==='1'?1:2]:bpfUnifiedOption(row,e)+': '+(answer==='1'?'Sim':'Não');
+  return withRef(labels?labels[answer==='1'?1:2]:bpfUnifiedOption(row,e)+': '+(answer==='1'?'Sim':'Não'),refFor('4.3.3','device-'+e.index));
  }
  function renderCompactReservoir(card,page,row,panel){
   const state=compactReservoirState(page,row,panel,values),field=sharedLineKey(page,row,panel);
@@ -882,11 +889,11 @@ const bpfWaterCheck = (() => {
    grid.append(box);
   }
   const info=element('fieldset');info.className='bpf-answer-box';info.dataset.bpfInfoBox='';info.append(element('legend',panel.label+' — Outras informações'));
-  const ask=(caption,target,id,yes,no)=>{const label=element('label'),wording=element('span'),select=element('select');label.style.cssText='display:block;margin:10px 0';select.style.cssText='display:block;margin:5px 0;padding:5px;font:inherit';for(const [v,t] of [['','Selecione'],['1','Sim'],['0','Não']])select.add(new Option(t,v));select.value=target[id]||'';const base=caption.trim().replace(/[.?]+$/,'');const refresh=()=>{wording.textContent=select.value==='1'?(yes||base):select.value==='0'?(no||'Não — '+base):base+'?';};select.onchange=()=>{target[id]=select.value;refresh();save();};refresh();label.append(wording,select);info.append(label);};
+  const ask=(caption,target,id,yes,no)=>{const label=element('label'),wording=element('span'),select=element('select');label.style.cssText='display:block;margin:10px 0';select.style.cssText='display:block;margin:5px 0;padding:5px;font:inherit';for(const [v,t] of [['','Selecione'],['1','Sim'],['0','Não']])select.add(new Option(t,v));select.value=target[id]||'';const base=caption.trim().replace(/[.?]+$/,'');const refresh=()=>{showRef(wording,select.value==='1'?(yes||base):select.value==='0'?(no||'Não — '+base):base+'?',refFor('4.3.3',typeof id==='number'?'device-'+id:id));};select.onchange=()=>{target[id]=select.value;refresh();save();};refresh();label.append(wording,select);info.append(label);};
   for(const i of new Set(panel.entries.map(e=>e.index))){const e=panel.entries.find(e=>e.index===i),[caption,yes,no]=reservoirDeviceQuestions[i]||[bpfUnifiedOption(row,e)];ask(caption,state.checks,i,yes,no);}
   if(panel.id===1){
    for(const [id,caption,yes,no] of filterQuestions)ask(caption,state.filters,id,yes,no);
-   info.append(element('strong','Qual o elemento filtrante utilizado?'));state.filters.media??=[];
+   info.append(showRef(element('strong'),'Qual o elemento filtrante utilizado?',refFor('4.3.3','elemento')));state.filters.media??=[];
    const other=element('label','Especifique o outro elemento filtrante'),area=element('textarea');area.rows=2;area.value=state.filters.other||'';other.append(area);area.oninput=()=>{state.filters.other=area.value;save();};
    const refresh=()=>{other.hidden=!state.filters.media.includes('Outros');};
    for(const media of filterMedia){const label=element('label',media),input=element('input');label.className='bpf-water-choice';input.type='checkbox';input.checked=state.filters.media.includes(media);input.onchange=()=>{state.filters.media=input.checked?[...new Set([...state.filters.media,media])]:state.filters.media.filter(x=>x!==media);refresh();save();};label.prepend(input);info.append(label);}
@@ -903,7 +910,7 @@ const bpfWaterCheck = (() => {
   for(const answer of ['1','0']){const selected=scopes.filter(s=>compactReservoirDecision(panel.entries.filter(e=>e.scope===s),data)===answer);if(!selected.length)continue;const note=text(data[bpfGroupNoteName(page,row,panel,answer)]);report.push({page,row,panel,answer,checklist:selected.map(s=>bpfScopeLabel(page,s)),note,selected:panel.entries.filter(e=>selected.includes(e.scope))});}
   const info=[];
   for(const i of new Set(panel.entries.map(e=>e.index))){const e=panel.entries.find(e=>e.index===i),a=state.checks?.[i];if(hasAnswer(a))info.push(reservoirDeviceStatement(row,e,a));else for(const value of ['1','0']){const old=panel.entries.filter(x=>x.index===i&&state.legacy?.[x.name]===value);if(old.length)info.push(reservoirDeviceStatement(row,e,value)+' ('+old.map(x=>bpfScopeLabel(page,x.scope)).join(', ')+')');}}
-  if(panel.id===1){const filters=state.filters||{};for(const [id,caption,yes,no] of filterQuestions){if(hasAnswer(filters[id]))info.push(filters[id]==='1'?yes:no);}if(filters.media?.length)info.push('Elemento filtrante utilizado: '+filters.media.map(m=>m==='Outros'&&filters.other?filters.other:m).join(', '));if(!Object.keys(filters).some(k=>k!=='media'||filters.media.length))info.push(...reservoirFilterReport(page,panel,data));}
+  if(panel.id===1){const filters=state.filters||{};for(const [id,caption,yes,no] of filterQuestions){if(hasAnswer(filters[id]))info.push(withRef(filters[id]==='1'?yes:no,refFor('4.3.3',id)));}if(filters.media?.length)info.push(withRef('Elemento filtrante utilizado: '+filters.media.map(m=>m==='Outros'&&filters.other?filters.other:m).join(', '),refFor('4.3.3','elemento')));if(!Object.keys(filters).some(k=>k!=='media'||filters.media.length))info.push(...reservoirFilterReport(page,panel,data));}
   if(info.length)report.push({page,row,panel,heading:'Outras informações',checklist:info,note:'',selected:[]});return report;
  }
  function renderReservoirFilterInfo(card,page,row,panel){
@@ -915,8 +922,8 @@ const bpfWaterCheck = (() => {
    unit.append(element('summary',bpfScopeLabel(page,scope)));enableHoverUnit(unit);
    const state=reservoirFilterRead(scope,values);state.media??=[];
    const save=()=>{values[reservoirFilterKey(scope)]=JSON.stringify(state);changed();};
-   const ask=(key,caption,yes,no)=>{const label=element('label');const wording=element('span',caption);label.append(wording);label.style.cssText='display:block;margin:12px 0';const select=element('select');select.style.cssText='display:block;margin:6px 0;padding:5px';for(const [v,t] of [['','Selecione'],['1','Sim'],['0','Não']])select.add(new Option(t,v));select.value=state[key]||'';const refresh=()=>{wording.textContent=select.value==='1'?yes:select.value==='0'?no:caption;};select.onchange=()=>{state[key]=select.value;refresh();save();};refresh();label.append(select);unit.append(label);};
-   ask(...filterQuestions[0]);unit.append(element('strong','Qual o elemento filtrante utilizado?'));
+   const ask=(key,caption,yes,no)=>{const label=element('label');const wording=element('span',caption);label.append(wording);label.style.cssText='display:block;margin:12px 0';const select=element('select');select.style.cssText='display:block;margin:6px 0;padding:5px';for(const [v,t] of [['','Selecione'],['1','Sim'],['0','Não']])select.add(new Option(t,v));select.value=state[key]||'';const refresh=()=>{showRef(wording,select.value==='1'?yes:select.value==='0'?no:caption,row.code==='4.3.2'?refFor('4.3.2',key==='BPF_ReservoirMix_ANM'?'mistura-anm':'mistura'):refFor('4.3.3',key));};select.onchange=()=>{state[key]=select.value;refresh();save();};refresh();label.append(select);unit.append(label);};
+   ask(...filterQuestions[0]);unit.append(showRef(element('strong'),'Qual o elemento filtrante utilizado?',refFor('4.3.3','elemento')));
    const other=element('label','Especifique o outro elemento filtrante');other.style.cssText='display:block;margin:8px 0';const area=element('textarea');area.rows=2;area.style.cssText='display:block;width:100%;margin-top:5px';area.value=state.other||'';area.oninput=()=>{state.other=area.value;save();};other.append(area);
    const refresh=()=>{other.hidden=!state.media.includes('Outros');other.style.display=other.hidden?'none':'block';};
    for(const media of filterMedia){const label=element('label',media);label.style.cssText='display:block;margin:8px 0';const check=element('input');check.type='checkbox';check.checked=state.media.includes(media);check.onchange=()=>{state.media=check.checked?[...new Set([...state.media,media])]:state.media.filter(x=>x!==media);refresh();save();};label.prepend(check);unit.append(label);}
@@ -1041,7 +1048,7 @@ const bpfWaterCheck = (() => {
       wrapper.append(choiceBox);
      }
      if(q.guidance){const p=element('p',q.guidance);p.style.cssText='margin:8px 0;padding:12px;background:#e8f2f7;border-left:3px solid #18749c;line-height:1.45';wrapper.append(p);}
-     refreshers.push(()=>{const show=cqAuditVisible(page,group,q,values);wrapper.hidden=!show;wrapper.style.display=show?'block':'none';select.disabled=!show;wording.textContent=select.value==='1'?q.yes:select.value==='0'?q.no:q.question;
+     refreshers.push(()=>{const show=cqAuditVisible(page,group,q,values);wrapper.hidden=!show;wrapper.style.display=show?'block':'none';select.disabled=!show;showRef(wording,select.value==='1'?q.yes:select.value==='0'?q.no:q.question,refFor('4.10.1',q.id));
       if(choiceBox){const active=show&&(q.choicesAlways||select.value===(q.choicesOn||'1'));choiceBox.hidden=!active;choiceBox.style.display=active?'block':'none';for(const input of choiceInputs)input.disabled=!active;if(otherLabel){const otherActive=active&&choiceInputs[choiceInputs.length-1]?.checked===true;otherLabel.hidden=!otherActive;otherLabel.style.display=otherActive?'block':'none';otherInput.disabled=!otherActive;}}
      });
      select.onchange=()=>{values[name]=select.value;persist();};box.append(wrapper);
@@ -1059,7 +1066,7 @@ const bpfWaterCheck = (() => {
     const answer=cqAuditAnswer(page,group,q.id,data);
     let line=['1','0'].includes(answer)?(answer==='1'?q.yes:q.no):'';
     if((q.choicesAlways||answer===(q.choicesOn||'1'))&&q.choices){const selected=q.choices.filter((_,i)=>data[cqAuditKey(page,group,q.id+'_op_'+i)]==='1');if(q.otherChoice&&selected.includes('Outros')){const other=String(data[cqAuditKey(page,group,q.id+'_outros')]||'').trim();if(other)selected[selected.indexOf('Outros')]='Outros: '+other;}if(selected.length)line+=(line?' ':'')+q.choiceLabel+': '+selected.join(', ')+'.';}
-    if(line)checklist.push(line);
+    if(line)checklist.push(withRef(line,refFor('4.10.1',q.id)));
    }
    if(checklist.length)out.push({page,row,panel,heading:'Outras informações — '+cqAuditHeading[group],checklist,answer:'',note:'',selected:[]});
   }
@@ -1087,7 +1094,7 @@ const bpfWaterCheck = (() => {
   for(const [v,t] of [['','Selecione'],['1','Sim'],['0','Não']])select.add(new Option(t,v));
   const name=cqVisualKey(page,panel);
   select.value=['1','0'].includes(values[name])?values[name]:'';
-  const refresh=()=>{wording.textContent=select.value?cqVisualStatement(select.value):cqVisualQuestion;};
+  const refresh=()=>{showRef(wording,select.value?cqVisualStatement(select.value):cqVisualQuestion,refFor('4.10.3','conferencia'));};
   select.onchange=()=>{const before=values[name];values[name]=select.value;refresh();if(before!=='1'||select.value!=='1'){values[colonyKey]='';values[colorKey]='';colony.value='';color.value='';}updateColony();persist();};
   refresh();label.append(wording,select);details.append(label);
   const colonyLabel=element('label'),colonyWording=element('span',cqColonyQuestion),colony=element('select');
@@ -1101,7 +1108,7 @@ const bpfWaterCheck = (() => {
   color.rows=2;color.style.cssText='display:block;width:100%;margin:6px 0;font:inherit;min-height:44px';
   color.setAttribute('aria-label','4.10.3 F'+(panel.id+1)+' — Cores observadas');
   color.value=select.value==='1'&&colony.value==='1'?(values[colorKey]||''):'';colorLabel.append(color);
-  const updateColony=()=>{colonyWording.textContent=colony.value?cqColonyStatement(colony.value):cqColonyQuestion;const visible=select.value==='1';colonyLabel.hidden=!visible;colonyLabel.style.display=visible?'block':'none';colony.disabled=!visible;const show=visible&&colony.value==='1';colorLabel.hidden=!show;colorLabel.style.display=show?'block':'none';color.disabled=!show;};
+  const updateColony=()=>{showRef(colonyWording,colony.value?cqColonyStatement(colony.value):cqColonyQuestion,refFor('4.10.3','constatacao'));const visible=select.value==='1';colonyLabel.hidden=!visible;colonyLabel.style.display=visible?'block':'none';colony.disabled=!visible;const show=visible&&colony.value==='1';colorLabel.hidden=!show;colorLabel.style.display=show?'block':'none';color.disabled=!show;};
   const persist=()=>{bpfSyncObservation(row,page);changed();window.GuiaRecovery?.schedule?.();};
   colony.onchange=()=>{values[colonyKey]=colony.value;updateColony();persist();};
   color.oninput=()=>{values[colorKey]=color.value;persist();};
@@ -1113,8 +1120,8 @@ const bpfWaterCheck = (() => {
   if(row.code!=='4.10.3'||![0,1,2].includes(panel.id))return [];
   const answer=data[cqVisualKey(page,panel)];
   const checklist=[],colony=data[cqColonyKey(page,panel)];
-  if(['1','0'].includes(answer))checklist.push(cqVisualStatement(answer));
-  if(answer==='1'&&['1','0'].includes(colony))checklist.push(cqColonyStatement(colony));
+  if(['1','0'].includes(answer))checklist.push(withRef(cqVisualStatement(answer),refFor('4.10.3','conferencia')));
+  if(answer==='1'&&['1','0'].includes(colony))checklist.push(withRef(cqColonyStatement(colony),refFor('4.10.3','constatacao')));
   const color=String(data[cqColorKey(page,panel)]||'').trim();
   if(answer==='1'&&colony==='1'&&color)checklist.push('Cores observadas das colônias: '+color);
   return checklist.length?[{page,row,panel,heading:'Outras informações',checklist,answer:'',note:'',selected:[]}]:[];
@@ -1158,7 +1165,7 @@ const bpfWaterCheck = (() => {
   select.style.cssText='display:block;margin:5px 0 0;padding:5px';
   select.setAttribute('aria-label','4.6.12 — Disponibilidade e atualização do POP de higienização das embalagens');
   for(const [v,t] of [['','Selecione'],['1','Sim'],['0','Não']])select.add(new Option(t,v));
-  const refresh=()=>{wording.textContent=select.value?packagingPopStatement(select.value):packagingPopQuestion;};
+  const refresh=()=>{showRef(wording,select.value?packagingPopStatement(select.value):packagingPopQuestion,refFor('4.6.12','pop'));};
   select.value=packagingPopAnswer(page,row,values);
   select.onchange=()=>{
    values[packagingPopPageKey(page)]=select.value;
@@ -1176,7 +1183,7 @@ const bpfWaterCheck = (() => {
  function packagingPopReport(page,row,panel,data){
   if(row.code!=='4.6.12'||panel.id!==0)return [];
   const answer=packagingPopAnswer(page,row,data);
-  return !answer?[]:[{page,row,panel,heading:'Outras informações',checklist:[packagingPopStatement(answer)],answer:'',note:'',selected:[]}];
+  return !answer?[]:[{page,row,panel,heading:'Outras informações',checklist:[withRef(packagingPopStatement(answer),refFor('4.6.12','pop'))],answer:'',note:'',selected:[]}];
  }
  const popAvailabilityKey='BPF_F_4_3_6_POP_DisponivelAtualizado';
  const popAvailabilityLegacyKey=scope=>'BPF_F_'+scope.name+'_2';
@@ -1210,7 +1217,7 @@ const bpfWaterCheck = (() => {
    const enabled=reservoirPopInfoEnabled(panel,values);
    select.disabled=!enabled;select.value=enabled?popAvailabilityAnswer(values,panel):'';
    box.style.opacity=enabled?'1':'.55';
-   wording.textContent=select.value?popAvailabilityStatement(select.value):popAvailabilityQuestion;
+   showRef(wording,select.value?popAvailabilityStatement(select.value):popAvailabilityQuestion,refFor('4.3.6','pop'));
   };
   select.onchange=()=>{values[popAvailabilityKey]=select.value;refresh();changed();};
   card.addEventListener('change',refresh);
@@ -1219,7 +1226,7 @@ const bpfWaterCheck = (() => {
  function reservoirPopReport(page,row,panel,data){
   if(row.code!=='4.3.6'||panel.id!==0||!reservoirPopInfoEnabled(panel,data))return [];
   const checklist=[],answer=popAvailabilityAnswer(data,panel);
-  if(answer)checklist.push(popAvailabilityStatement(answer));
+  if(answer)checklist.push(withRef(popAvailabilityStatement(answer),refFor('4.3.6','pop')));
   const former={...panel,storageId:1};
   for(const value of ['1','0']){const note=String(data[bpfGroupNoteName(page,row,former,value)]||'').trim();if(note&&checklist.length)checklist.push('Registro anterior — '+note);}
   return checklist.length?[{page,row,panel,heading:'Outras informações',checklist,answer:'',note:'',selected:[]}]:[];
@@ -1229,10 +1236,10 @@ const bpfWaterCheck = (() => {
   const group=(caption,answer,selected)=>{if(selected.length)result.push(caption+': '+answer+' ('+selected.map(scope=>bpfScopeLabel(page,scope)).join(', ')+')');};
   for(const [key,caption,yes,no] of filterQuestions)for(const value of ['1','0']){
    const matching=scopes.filter(scope=>reservoirFilterRead(scope,data)[key]===value);
-   if(matching.length)result.push((value==='1'?yes:no)+' ('+matching.map(scope=>bpfScopeLabel(page,scope)).join(', ')+')');
+   if(matching.length)result.push(withRef(value==='1'?yes:no,refFor('4.3.3',key))+' ('+matching.map(scope=>bpfScopeLabel(page,scope)).join(', ')+')');
   }
   const materials=new Map();for(const scope of scopes){const state=reservoirFilterRead(scope,data);for(const media of state.media||[]){const label=media==='Outros'?'Outros'+(state.other?' — '+state.other.trim():''):media;if(!materials.has(label))materials.set(label,[]);materials.get(label).push(scope);}}
-  for(const [label,selected] of materials)group('Elemento filtrante utilizado',label,selected);
+  for(const [label,selected] of materials)group(withRef('Elemento filtrante utilizado',refFor('4.3.3','elemento')),label,selected);
   return result;
  }
  function reservoirFrequencyAnnex(page,row,panel,data){
@@ -1241,7 +1248,7 @@ const bpfWaterCheck = (() => {
    const frequency=text(visualInspectionState(page,scope,data).details.frequency);
    if(frequency)checklist.push(bpfScopeLabel(page,scope)+' — '+frequency);
   }
-  return checklist.length?[{page,row,panel,heading:visualFrequency.label,checklist,answer:'',note:''}]:[];
+  return checklist.length?[{page,row,panel,heading:withRef(visualFrequency.label,refFor('4.3.4','inspecao-visual')),checklist,answer:'',note:''}]:[];
  }
  function registerReview(entries,byKey){
   for(const page of BPF_PHRASES)for(const row of page.rows){
@@ -1315,7 +1322,7 @@ const bpfWaterCheck = (() => {
    const details=evidence==='Outro'?String(data[receptionKey(entry.name,'Detalhes')]||'').trim():'';
    const key=JSON.stringify([answer,evidence,details]);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(bpfScopeLabel(page,entry.scope));
   }
-  return [...groups].map(([key,labels])=>{const [answer,evidence,details]=JSON.parse(key);return (answer==='1'?check.yes:check.no)+' ('+labels.join(', ')+')'+(evidence?' — '+evidence:'')+(details?' — '+details:'');});
+  return [...groups].map(([key,labels])=>{const [answer,evidence,details]=JSON.parse(key);return withRef(answer==='1'?check.yes:check.no,refFor('4.5.3','recepcao'))+' ('+labels.join(', ')+')'+(evidence?' — '+evidence:'')+(details?' — '+details:'');});
  }
  function receptionRecords(page,row,panel,data){
   if(groupedReception(row,panel))return receptionGroupedRecords(page,row,panel,data);
@@ -1330,7 +1337,7 @@ const bpfWaterCheck = (() => {
    const extra=answer!==check.detailsAnswer?'':panel.id===0
     ?[evidence,evidence==='Outro'?details:''].filter(Boolean).join(' — ')
     :details;
-   return [bpfScopeLabel(page,entry.scope)+' — '+(answer==='1'?check.yes:check.no)+(extra?' — '+extra:'')];
+   return [bpfScopeLabel(page,entry.scope)+' — '+withRef(answer==='1'?check.yes:check.no,refFor(row.code,'validade-garrafao'))+(extra?' — '+extra:'')];
   });
  }
 
@@ -1359,7 +1366,7 @@ const bpfWaterCheck = (() => {
    const label=element('label',bpfScopeLabel(page,entry.scope));label.style.cssText='display:block;margin:9px 0';
    const wording=element('span'),input=element('select');wording.style.display='block';input.style.cssText='display:block;margin:5px 0;padding:5px';
    for(const [v,t] of [['','Selecione'],['1','Sim'],['0','Não']])input.add(new Option(t,v));
-   input.value=read(entry,'Resposta');const update=()=>{wording.textContent=input.value==='1'?check.yes:input.value==='0'?check.no:check.question;};
+   input.value=read(entry,'Resposta');const update=()=>{showRef(wording,input.value==='1'?check.yes:input.value==='0'?check.no:check.question,refFor('4.5.3','recepcao'));};
    input.onchange=()=>{
     write(entry,'Resposta',input.value);
     if(input.value==='1'){selected.add(entry.name);if(evidence){write(entry,'Comprovacao',evidence);write(entry,'Detalhes',evidence==='Outro'?details:'');}}
@@ -1367,9 +1374,9 @@ const bpfWaterCheck = (() => {
     update();refresh();persist();
    };update();label.append(wording,input);block.append(label);
   }
-  const followup=element('div');const label=element('label','Comprovação');label.style.display='block';const select=element('select');select.style.cssText='display:block;margin:6px 0;padding:5px';for(const name of ['Selecione',...receptionEvidence])select.add(new Option(name,name==='Selecione'?'':name));select.value=evidence;select.onchange=()=>{evidence=select.value;if(evidence!=='Outro')details=area.value='';refresh();saveCommon();};label.append(select);followup.append(label);
+  const followup=element('div');const label=showRef(element('label'),'Comprovação',refFor('4.5.3','comprovacao'));label.style.display='block';const select=element('select');select.style.cssText='display:block;margin:6px 0;padding:5px';for(const name of ['Selecione',...receptionEvidence])select.add(new Option(name,name==='Selecione'?'':name));select.value=evidence;select.onchange=()=>{evidence=select.value;if(evidence!=='Outro')details=area.value='';refresh();saveCommon();};label.append(select);followup.append(label);
   const other=element('label','Especifique a outra comprovação');const area=element('textarea');area.rows=2;area.style.cssText='display:block;width:100%;margin-top:6px';area.value=details;area.oninput=()=>{details=area.value;saveCommon();};other.append(area);followup.append(other);block.append(followup);
-  const refresh=()=>{const visible=selected.size>0;followup.hidden=!visible;followup.style.display=visible?'block':'none';other.hidden=!visible||evidence!=='Outro';other.style.display=other.hidden?'none':'block';area.disabled=other.hidden;question.textContent=check.caption;};
+  const refresh=()=>{const visible=selected.size>0;followup.hidden=!visible;followup.style.display=visible?'block':'none';other.hidden=!visible||evidence!=='Outro';other.style.display=other.hidden?'none':'block';area.disabled=other.hidden;showRef(question,check.caption,refFor('4.5.3','recepcao'));};
   refresh();card.append(block);
  }
  const sanitizerReceptionQuestions=[
@@ -1397,10 +1404,10 @@ const bpfWaterCheck = (() => {
  function sanitizerReceptionRecords(page,row,panel,data){
   const {state,conflicts}=sanitizerReceptionState(page,row,panel,data),result=[];
   for(const [key,question,yes,no] of sanitizerReceptionQuestions){
-   if(hasAnswer(state[key]))result.push(state[key]==='1'?yes:no);
+   if(hasAnswer(state[key]))result.push(withRef(state[key]==='1'?yes:no,refFor('4.5.3',key)));
    else if(conflicts[key])for(const answer of ['1','0']){
     const labels=conflicts[key].filter(record=>record.answer===answer).map(record=>bpfScopeLabel(page,record.entry.scope));
-    if(labels.length)result.push((answer==='1'?yes:no)+' ('+labels.join(', ')+' — registro anterior)');
+    if(labels.length)result.push(withRef(answer==='1'?yes:no,refFor('4.5.3',key))+' ('+labels.join(', ')+' — registro anterior)');
    }
   }
   // A avaliação agregada de versões antigas não permite inferir respostas individuais.
@@ -1421,7 +1428,7 @@ const bpfWaterCheck = (() => {
    select.value=state[key]||'';
    const notice=conflicts[key]?element('p','Respostas anteriores divergentes: '+conflicts[key].map(record=>bpfScopeLabel(page,record.entry.scope)+' — '+bpfAnswerLabel(record.answer)).join('; ')+'. Selecione a resposta geral após conferir.'):null;
    if(notice){notice.style.cssText='padding:6px;color:#8a4c15';label.append(notice);}
-   const refresh=()=>{prompt.textContent=select.value==='1'?yes:select.value==='0'?no:question;};
+   const refresh=()=>{showRef(prompt,select.value==='1'?yes:select.value==='0'?no:question,refFor('4.5.3',key));};
    select.onchange=()=>{state[key]=select.value;values[field]=JSON.stringify(state);if(notice)notice.hidden=true;bpfSyncObservation(row,page);changed();refresh();};
    refresh();label.append(select);block.append(label);
   }
@@ -1450,7 +1457,7 @@ const bpfWaterCheck = (() => {
     'Informe o nome do produto, lote, validade, finalidade de uso, referência da regularização e divergência entre o rótulo encontrado e o documento apresentado.');
    detailLabel.append(area);
    const refresh=()=>{
-    question.textContent=values[answerKey]==='1'?check.yes:values[answerKey]==='0'?check.no:check.question;
+    showRef(question,values[answerKey]==='1'?check.yes:values[answerKey]==='0'?check.no:check.question,refFor(row.code,'validade-garrafao'));
     followup.hidden=values[answerKey]!==check.detailsAnswer;
     detailLabel.hidden=panel.id===0&&values[evidenceKey]!=='Outro';
     detailLabel.style.display=detailLabel.hidden?'none':'';
@@ -1464,7 +1471,7 @@ const bpfWaterCheck = (() => {
    };
    const answerSelect=element('select');answerSelect.style.cssText='display:block;margin:6px 0;padding:5px';for(const [v,t] of [['','Selecione'],['1','Sim'],['0','Não']])answerSelect.add(new Option(t,v));answerSelect.value=values[answerKey]||'';answerSelect.onchange=()=>save(answerKey,answerSelect.value);unit.append(answerSelect);
    if(check.detailsAnswer==='1'){
-    const label=element('label','Comprovação');
+    const label=showRef(element('label'),'Comprovação',refFor('4.5.3','comprovacao'));
     const select=element('select');
     for(const name of ['Selecione',...receptionEvidence]){
      const option=element('option',name);
@@ -1665,9 +1672,9 @@ const bpfWaterCheck = (() => {
     (['1','0'].includes(data[entry.name])?[{id:entry.index,answer:data[entry.name],details:''}]:[]):
     records(row,entry,data)
   }));
-  const mixing=row.code==='4.3.2'&&panel.id===0&&typeof bpfReservoirMixReport==='function'?bpfReservoirMixReport(page,data):[];
+  const mixing=row.code==='4.3.2'&&panel.id===0&&typeof bpfReservoirMixReport==='function'?bpfReservoirMixReport(page,data).map((line,i)=>withRef(line,refFor('4.3.2',i?'mistura-anm':'mistura'))):[];
   const supplemental=row.code==='4.3.3'&&panel.id===1?reservoirFilterReport(page,panel,data):row.code==='4.3.4'&&panel.id===0&&!compactWater(row,panel.id)?reservoirFrequencyAnnex(page,row,panel,data).flatMap(item=>item.checklist.map(v=>visualFrequency.label+': '+v)):[];
-  const capRoutes=row.code==='4.6.8'&&panel.id===0?[...new Set(entries.map(entry=>capsTransportRoute(entry.scope,data)).filter(Boolean))].map(route=>route==='silo'?'Tampas transportadas com auxílio de silo externo':'Tampas transportadas para a tampadora sem auxílio de silo externo'):[];
+  const capRoutes=row.code==='4.6.8'&&panel.id===0?[...new Set(entries.map(entry=>capsTransportRoute(entry.scope,data)).filter(Boolean))].map(route=>withRef(route==='silo'?'Tampas transportadas com auxílio de silo externo':'Tampas transportadas para a tampadora sem auxílio de silo externo',refFor('4.6.8','rota'))):[];
   const joint=sharedLineInfo(row,panel)&&entries.length?sharedLineState(page,row,panel,data):null;
   const infoEnabled=rinseInfoEnabled(row,panel,data)&&conductionPopInfoEnabled(row,panel,data)&&(!(row.code==='4.1.3'&&panel.id===2)||visualFrequencyEnabled(panel,data));
   const jointEntry=conductionF2(row,panel.id)?entries.find(e=>panelEnabled(row,e,data)):rinseNA(row,panel)?entries.find(e=>data[e.name]!=='2'):entries[0];
@@ -1680,7 +1687,7 @@ const bpfWaterCheck = (() => {
   if(row.code==='4.6.10'&&panel.id===1&&joint&&storedBottles(joint.state)&&joint.state['transporte-manual-ar-filtrado']?.answer==='0'&&
     (!hasAnswer(joint.state['transporte-posicionamento-automatico']?.answer)||!hasAnswer(joint.state['soprador-filtro-ar']?.answer)))
    information.push('Registro anterior: Não na pergunta conjunta sobre colocação manual e soprador com filtro; revisar separadamente as duas respostas');
-  if(frequency)information.push(visualFrequency.label+': '+frequency);
+  if(frequency)information.push(withRef(visualFrequency.label+': '+frequency,refFor('4.3.4','inspecao-visual')));
   for(const criterion of config.checks.filter(check=>isInformation(config,check))){
    if(!infoEnabled)continue;
    if(frequencyOnly&&criterion.id==='inspecao-visual')continue;
@@ -1688,14 +1695,14 @@ const bpfWaterCheck = (() => {
     const shared=joint&&!joint.conflicts.includes(criterion.id);
     if(shared){
      const match=jointRecords.find(check=>check.id===criterion.id&&check.answer===answer);
-     if(match){const caption=criterion.informationList?(criterion.reportLabel||criterion.label):isQuestion(criterion)?statementForAnswer(criterion,answer):criterion.label;information.push((criterion.section?criterion.section+' · ':'')+caption+(match.details?' — '+match.details:''));}
+     if(match){const caption=criterion.informationList?(criterion.reportLabel||criterion.label):isQuestion(criterion)?statementForAnswer(criterion,answer):criterion.label;information.push((criterion.section?criterion.section+' · ':'')+withRef(caption,refFor(row.code,criterion.id))+(match.details?' — '+match.details:''));}
      continue;
     }
     const recorded=units.flatMap(unit=>unit.checks.filter(check=>check.id===criterion.id&&check.answer===answer)
      .map(check=>unit.label+(check.details?' — '+check.details:'')));
     if(recorded.length){
      const caption=criterion.informationList?(criterion.reportLabel||'Produtos químicos utilizados para limpeza das embalagens'):isQuestion(criterion)?statementForAnswer(criterion,answer):criterion.label;
-     information.push((criterion.section?criterion.section+' · ':'')+caption+' ('+recorded.join(' / ')+')');
+     information.push((criterion.section?criterion.section+' · ':'')+withRef(caption,refFor(row.code,criterion.id))+' ('+recorded.join(' / ')+')');
     }
    }
   }
@@ -1713,7 +1720,7 @@ const bpfWaterCheck = (() => {
     if(details.size){
      const labels=[...details].map(([detail,labels])=>labels.join(', ')+(detail?' — '+detail:''));
      const caption=isQuestion(criterion)?statementForAnswer(criterion,answer):answerLabel(criterion,answer);
-     checklist.push(caption+' ('+labels.join(' / ')+')');
+     checklist.push(withRef(caption,refFor(row.code,criterion.id))+' ('+labels.join(' / ')+')');
     }
    }
    const selected=units.filter(({entry})=>data[entry.name]===answer);
@@ -1956,7 +1963,7 @@ const bpfWaterCheck = (() => {
     const saved=item.frequency||'';
     const custom=!!saved&&!periods.includes(saved);
     let other;
-    field(criterion.id==='inspecao-visual'?visualFrequency.label:criterion.label,custom?'Outros':saved,value=>{
+    field(criterion.id==='inspecao-visual'?withRef(visualFrequency.label,refFor('4.3.4','inspecao-visual')):criterion.label,custom?'Outros':saved,value=>{
      other.hidden=value!=='Outros';
      item.frequency=value==='Outros'?other.querySelector('textarea').value:value;
      save();
@@ -2103,7 +2110,7 @@ const bpfWaterCheck = (() => {
    if(answer==='info'&&row.code==='4.3.2'&&panel.id===0&&typeof bpfReservoirMixPage==='function'&&page.page===bpfReservoirMixPage()){
     const section=element('div');section.style.cssText='padding:12px;background:#e8f3fa;border:1px solid #83a8bf;border-radius:6px;margin:8px 0';
     section.append(element('strong','Mistura das fontes — avaliação geral'));
-    const question=(caption,key,yes,no)=>{const label=element('label');const wording=element('span',caption);label.append(wording);label.style.cssText='display:block;margin:10px 0';const select=element('select');select.style.cssText='display:block;padding:6px;margin:5px 0;font:inherit';for(const [v,t] of [['','Selecione'],['1','Sim'],['0','Não']])select.add(new Option(t,v));select.value=values[key]||'';label.append(select);section.append(label);return {label,select,update:()=>{wording.textContent=select.value==='1'?yes:select.value==='0'?no:caption;}};};
+    const question=(caption,key,yes,no)=>{const label=element('label');const wording=element('span',caption);label.append(wording);label.style.cssText='display:block;margin:10px 0';const select=element('select');select.style.cssText='display:block;padding:6px;margin:5px 0;font:inherit';for(const [v,t] of [['','Selecione'],['1','Sim'],['0','Não']])select.add(new Option(t,v));select.value=values[key]||'';label.append(select);section.append(label);return {label,select,update:()=>{showRef(wording,select.value==='1'?yes:select.value==='0'?no:caption,row.code==='4.3.2'?refFor('4.3.2',key==='BPF_ReservoirMix_ANM'?'mistura-anm':'mistura'):refFor('4.3.3',key));}};};
     const first=question('É realizada a mistura das águas de diferentes fontes?','BPF_ReservoirMix_Resposta','É realizada a mistura das águas de diferentes fontes','Não é realizada a mistura das águas de diferentes fontes');
     const second=question('A mistura das fontes está autorizada pela ANM?','BPF_ReservoirMix_ANM','A mistura das fontes está autorizada pela ANM','A mistura das fontes não está autorizada pela ANM');
     const refresh=()=>{first.update();second.update();const visible=first.select.value==='1';second.label.hidden=!visible;second.label.style.display=visible?'block':'none';second.select.disabled=!visible;};refresh();
@@ -2219,7 +2226,7 @@ const bpfWaterCheck = (() => {
      if(information!==Boolean(isInformation(config,criterion)))continue;
      if((criterion.yesOnly&&answer==='0')||(criterion.noOnly&&answer==='1'))continue;
      if(information&&row.code==='4.6.8'&&panel.id===0&&criterion.route&&!routeInput){
-      const choice=element('label','Como as tampas são transportadas para a tampadora?');choice.style.cssText='display:block;margin:12px 0;font-weight:bold';
+      const choice=showRef(element('label'),'Como as tampas são transportadas para a tampadora?',refFor('4.6.8','rota'));choice.style.cssText='display:block;margin:12px 0;font-weight:bold';
       routeInput=element('select');routeInput.style.cssText='display:block;margin:6px 0;padding:6px;font:inherit;width:100%';
       for(const [v,t] of [['','Selecione'],['direto','Sem auxílio de silo externo'],['silo','Com silo externo']])routeInput.add(new Option(t,v));
       routeInput.dataset.bpfRequiredInfo='transporte-tampas';routeInput.setAttribute('aria-required','true');
@@ -2251,7 +2258,7 @@ const bpfWaterCheck = (() => {
      const displayQuestion=criterion.label.replace(/^(?:Quais são os\s+)?sanitizantes\s*(?:\(princípios ativos\))?\s+/i,'Quais são os sanitizantes (princípios ativos) ');
      const displayLabel=displayQuestion!==criterion.label?displayQuestion.replace(/[.?]+$/,'')+'?':criterion.label;
      if((criterion.details==='sanitizers'&&!criterion.explicitAnswer||criterion.informationList)&&answer==='1'){
-      const title=element('strong',displayLabel);
+      const title=showRef(element('strong'),displayLabel,refFor(row.code,criterion.id));
       title.className='bpf-water-caption';
       line.append(title);
       fields(line,criterion,item,save,rows);
@@ -2265,6 +2272,7 @@ const bpfWaterCheck = (() => {
       if(emphasisIndex<0)captionNode.textContent=value;
       else captionNode.replaceChildren(value.slice(0,emphasisIndex),element('strong',criterion.boldText),
        value.slice(emphasisIndex+criterion.boldText.length));
+      const ref=refFor(row.code,criterion.id);if(ref){const marker=element('span',' ('+ref+')');marker.className='bpf-complement-reference';marker.style.cssText='font-size:.86em;color:#164a63;font-weight:600';captionNode.append(marker);}
      };
      displayCaption(caption);
      control.append(captionNode);
@@ -2301,7 +2309,7 @@ const bpfWaterCheck = (() => {
       if(requiredAlert){requiredAlert.style.cssText='margin:6px 0;padding:8px;background:#fff2cb;border-left:4px solid #c47b13;color:#462f00;font-weight:bold';line.append(requiredAlert);select.dataset.bpfRequiredInfo=criterion.id;select.setAttribute('aria-required','true');}
       rows.push(()=>{
        const wording=hasCriterionAnswer(criterion,item.answer)&&(!criterion.answerLabels||criterion.answerStatements||criterion.yesLabel||criterion.noLabel)?statementForAnswer(criterion,item.answer):question;
-       prompt.textContent=wording;
+       showRef(prompt,wording,refFor(row.code,criterion.id));
        prompt.title=(item.answer==='1'?criterion.yesGuidance:item.answer==='0'?criterion.noGuidance:'')||criterion.guidance||'';
        select.setAttribute('aria-label',label+' — '+wording);
        select.disabled=state.notApplicable||!active(criterion,state);
