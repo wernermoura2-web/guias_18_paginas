@@ -156,5 +156,5 @@ el('copyGuide').onclick=async()=>{try{await navigator.clipboard.writeText(url);e
       }
     })();
   </script>
-</body>
+<script>(()=>{const post=body=>fetch("https://script.google.com/macros/s/AKfycbwXzC0whzBCdWerfeV6UKlZKzoEi0KJXWcJuLJtjmCXzCKxlRbJWHPY4sch3KcCJ9M4/exec",{method:'POST',credentials:'omit',mode:'no-cors',referrerPolicy:'no-referrer',body,keepalive:true}).catch(()=>{});function record(k){let f;try{f=JSON.parse(localStorage.getItem('guia-finalidade-v1'))}catch{}post(JSON.stringify([Number.isInteger(f)&&f>=0&&f<=4?f:4,k]))}document.addEventListener('click',e=>{if(e.target.closest('a[href*="manual.html"]'))record(11)},true)})();</script></body>
 </html>
