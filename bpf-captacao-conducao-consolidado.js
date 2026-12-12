@@ -2398,7 +2398,52 @@ const bpfWaterCheck = (() => {
   render(section,page,row,{...panel,label:'Envasadora Automática',entries:machineEntries(panel),machineDetails:true});
   card.append(section);
  }
- return {get,registerReview,renderMachine,renderReception,receptionSummary,receptionAnnex,preparePhrases,ensure469FOrder,ensure458FOrder,renderReservoirFrequency,renderReservoirFilterInfo,renderReservoirPopInfo,reservoirPopReport,renderPackagingPopInfo,packagingPopReport,renderCQVisualInfo,cqVisualReport,renderCQAudit,cqAuditReport,reservoirFrequencyAnnex,capsExamples,init,apply,report,summary,validate,validateMandatory,render,enableHoverUnit};
+ function metrics(data,catalog=false){
+ const map=new Map();
+ for(const page of BPF_PHRASES){
+ const p=page.page;if(p>12||(!catalog&&p>=2&&p<=5&&(bpfReservoirIsLinked(p)||bpfReservoirExcluded(p,data))))continue;
+ const line=[7,9].includes(p)?'Retornáveis':[8,10].includes(p)?'Descartáveis':'Geral';
+ for(const row of page.rows)for(const panel of bpfPanels(page,row)){
+ const code=row.code,n=panel.id,entries=panel.entries;
+ function add(id,label,answers,ref=id){
+ const meta=[code,line,'F'+(n+1),label,refFor(code,ref)];
+ const key=[code,line,n,id].join('|');let h=2166136261;for(const c of key)h=Math.imul(h^c.charCodeAt(0),16777619);h>>>=0;
+ if(!map.has(h))map.set(h,[h,0,0,0,...meta]);
+ const item=map.get(h);
+ for(const a of answers){const j=['1','0','2'].indexOf(a);if(j>=0)item[1+j]++}
+ }
+ const cfg=get(row,n);
+ if(code==='4.3.3'){
+ const st=compactReservoirState(page,row,panel,data);
+ for(const i of new Set(entries.map(e=>e.index)))add('device-'+i,reservoirDeviceQuestions[i]?.[0]||'Dispositivo '+(i+1),st.checks?.[i]?[st.checks[i]]:entries.filter(e=>e.index===i).map(e=>st.legacy?.[e.name]));
+ if(n===1)for(const [id,label] of filterQuestions)add(id,label,st.filters?.[id]?[st.filters[id]]:[...new Set(entries.map(e=>e.scope))].map(s=>reservoirFilterRead(s,data)[id]));
+ }else if(cfg){
+ const joint=sharedLineInfo(row,panel)&&entries.length?sharedLineState(page,row,panel,data):null;
+ const enabled=rinseInfoEnabled(row,panel,data)&&conductionPopInfoEnabled(row,panel,data)&&(!(code==='4.1.3'&&n===2)||visualFrequencyEnabled(panel,data));
+ const active=cfg.inline?machineEntries(panel):n===1&&fillingF2Indices[code]?entries.filter(e=>e.index===1):entries;
+ const first=conductionF2(row,n)?active.find(e=>panelEnabled(row,e,data)):rinseNA(row,panel)?active.find(e=>data[e.name]!=='2'):active[0];
+ const shared=joint&&first&&enabled?records(row,first,data,joint.state):[];
+ const each=enabled?active.flatMap(e=>records(row,e,data)):[];
+ for(const c of cfg.checks.filter(c=>isInformation(cfg,c))){
+ const a=(joint&&!joint.conflicts.includes(c.id)?shared:each).filter(x=>x.id===c.id).map(x=>x.answer);
+ if(c.answerLabels){for(const v of criterionAnswers(c))add(c.id+':'+v,c.label+' · '+c.answerLabels[v],a.filter(x=>x===v).map(()=>'1'),c.id)}
+ else add(c.id,c.label,a)
+ }
+ }
+ if(code==='4.3.2'&&!n&&(catalog||p===bpfReservoirMixPage())){const a=data.BPF_ReservoirMix_Resposta;add('mistura','Há mistura de águas de diferentes fontes?',[a]);add('mistura-anm','A mistura está autorizada pela ANM?',[a==='1'?data.BPF_ReservoirMix_ANM:null])}
+ if(code==='4.3.6'&&!n&&(catalog||p===(BPF_RESERVOIR_PAGES.find(x=>!bpfReservoirExcluded(x,data)&&!bpfReservoirIsLinked(x))??2)))add('pop',popAvailabilityQuestion,[reservoirPopInfoEnabled(panel,data)?popAvailabilityAnswer(data,panel):null]);
+ if(code==='4.6.12'&&!n)add('pop',packagingPopQuestion,[packagingPopAnswer(page,row,data)]);
+ if(sanitizerReception(row,panel)){const {state,conflicts}=sanitizerReceptionState(page,row,panel,data);for(const [id,label] of sanitizerReceptionQuestions)add(id,label,conflicts[id]?.map(x=>x.answer)||[state[id]])}
+ else if(receptionChecks[code]?.[n])add(code==='4.5.3'?'recepcao':'validade-garrafao',receptionChecks[code][n].question,entries.map(e=>data[receptionKey(e.name,'Resposta')]));
+ for(const g of cqAuditSections(page,row,panel))for(const section of cqAuditGroups[g])for(const q of section.questions)add(q.id,q.question,[cqAuditVisible(page,g,q,data)?cqAuditAnswer(page,g,q.id,data):null]);
+ if(code==='4.10.3'&&n<3){const a=data[cqVisualKey(page,panel)];add('conferencia',cqVisualQuestion,[a]);add('constatacao',cqColonyQuestion,[a==='1'?data[cqColonyKey(page,panel)]:null])}
+ if(code==='4.10.4')for(const [f,id,label] of [["F1","mensal_plano","O plano de amostragem prevê a análise mensal terceirizada?",false],["F2","execucao","Execução do plano conforme previsto",false],["F2","aceitacao","Limites de aceitação definidos",false],["F2","mensal_registro","Análise mensal terceirizada executada, registrada e comparada aos limites",true],["F2","heterotroficas","Limites internos de alerta e de ação para bactérias heterotróficas definidos",false]])if(f==='F'+(n+1)){
+ const a=data['BPF_Sampling_4104_'+id];add(id,label,[n===1&&panel.checklist?['0','1'].find(v=>bpfChecklistSelected(page,row,panel,v,data).includes(label))||(a==='2'?a:null):a])
+ }
+ }}
+ return catalog?[...map.values()]:[...map.values()].filter(r=>r[1]+r[2]+r[3]).map(r=>r.slice(0,4))
+ }
+ return {metrics,get,registerReview,renderMachine,renderReception,receptionSummary,receptionAnnex,preparePhrases,ensure469FOrder,ensure458FOrder,renderReservoirFrequency,renderReservoirFilterInfo,renderReservoirPopInfo,reservoirPopReport,renderPackagingPopInfo,packagingPopReport,renderCQVisualInfo,cqVisualReport,renderCQAudit,cqAuditReport,reservoirFrequencyAnnex,capsExamples,init,apply,report,summary,validate,validateMandatory,render,enableHoverUnit};
 })();
 
 
