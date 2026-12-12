@@ -6,7 +6,22 @@ const bpfWaterCheck = (() => {
  const refFor=(code,id)=>references[code+'|'+id]||'';
  const withRef=(text,ref)=>ref&&text&&!String(text).endsWith(' ('+ref+')')?text+' ('+ref+')':text;
  function showRef(node,text,ref){node.textContent=text;if(ref){const tag=document.createElement('span');tag.className='bpf-complement-reference';tag.style.cssText='font-size:.86em;color:#164a63;font-weight:600';tag.textContent=' ('+ref+')';node.append(tag);}return node;}
- globalThis.BPFComplementReferences={refFor,withRef,showRef};
+ const byItem=new Map();
+ for(const [key,ref] of Object.entries(references)){
+  const code=key.split('|')[0];
+  if(!byItem.has(code))byItem.set(code,new Set());
+  if(ref)byItem.get(code).add(ref);
+ }
+ function atEnd(code,line){
+  if(typeof line!=='string')return line;
+  let body=line;const tail=[];
+  for(const ref of byItem.get(code)||[]){
+   const marker=' ('+ref+')';
+   if(body.includes(marker)){body=body.split(marker).join('');tail.push(marker);}
+  }
+  return body+tail.join('');
+ }
+ globalThis.BPFComplementReferences={refFor,withRef,showRef,atEnd,forItem:code=>[...(byItem.get(code)||[])]};
  const check = (id, label, options = {}) => ({id, label, ...options});
  const sanitizers = (label, options) => check('saneantes', label, {details:'sanitizers', ...options});
  const yes = (id, label, details) => check(id, label, {yesOnly:true, details});
@@ -1322,7 +1337,7 @@ const bpfWaterCheck = (() => {
    const details=evidence==='Outro'?String(data[receptionKey(entry.name,'Detalhes')]||'').trim():'';
    const key=JSON.stringify([answer,evidence,details]);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(bpfScopeLabel(page,entry.scope));
   }
-  return [...groups].map(([key,labels])=>{const [answer,evidence,details]=JSON.parse(key);return withRef(answer==='1'?check.yes:check.no,refFor('4.5.3','recepcao'))+' ('+labels.join(', ')+')'+(evidence?' — '+evidence:'')+(details?' — '+details:'');});
+  return [...groups].map(([key,labels])=>{const [answer,evidence,details]=JSON.parse(key);return withRef(answer==='1'?check.yes:check.no,refFor('4.5.3','recepcao'))+' ('+labels.join(', ')+')'+(evidence?' — '+withRef(evidence,refFor('4.5.3','comprovacao')):'')+(details?' — '+details:'');});
  }
  function receptionRecords(page,row,panel,data){
   if(groupedReception(row,panel))return receptionGroupedRecords(page,row,panel,data);
@@ -1342,7 +1357,7 @@ const bpfWaterCheck = (() => {
  }
 
  function receptionSummary(page,row,panel,data){
-  return receptionRecords(page,row,panel,data).map(record=>panel.label+' — '+record);
+  return receptionRecords(page,row,panel,data).map(record=>panel.label+' — '+atEnd(row.code,record));
  }
 
  function receptionAnnex(page,row,panel,data){
@@ -1735,8 +1750,8 @@ const bpfWaterCheck = (() => {
  }
 
  function summary(page,panel,report){
-  return report.map(({answer,heading,checklist,note,selected})=>{
-   const labels=checklist.length?checklist:[selected.map(entry=>bpfScopeLabel(page,entry.scope)).join(', ')];
+  return report.map(({answer,heading,checklist,note,selected,row})=>{
+   const labels=checklist.length?checklist.map(line=>atEnd(row?.code,line)):[selected.map(entry=>bpfScopeLabel(page,entry.scope)).join(', ')];
    return panel.label+' — '+(heading||bpfAnswerLabel(answer).toUpperCase())+' — '+labels.join(' | ')+
     (note?': '+bpfObservationMarker(answer,selected.length?selected:panel.entries)+note:'');
   });
