@@ -106,7 +106,17 @@
 <div id="copyPanel"><p>Compartilhe o link público do Guia, sem os dados do preenchimento.</p><input readonly aria-label="Link público do Guia" value="https://wernermoura2-web.github.io/guias_18_paginas/"></div>
 <div class="rowShare"><a class="cta" id="downloadGuideQR" download="Guia-Envasadoras-SES-RJ.png">Baixar QR Code</a><button class="cta" id="copyGuide">Copiar link</button><button id="closeGuide">Fechar</button></div><div id="shareInfo" role="status"></div>
 </dialog>
-</footer>
+<p id="alcance" hidden style="margin-top:18px;font-weight:700"></p><script>(()=>{
+ const el=document.getElementById('alcance');
+ async function refresh(){try{
+ const r=await fetch("https://script.google.com/macros/s/AKfycbwXzC0whzBCdWerfeV6UKlZKzoEi0KJXWcJuLJtjmCXzCKxlRbJWHPY4sch3KcCJ9M4/exec",{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+ const {acessos,ufs}=await r.json();
+ if(!Number.isSafeInteger(acessos)||acessos<0||!Number.isInteger(ufs)||ufs<0||ufs>27)return;
+ el.textContent=acessos.toLocaleString('pt-BR')+(acessos===1?' acesso':' acessos')+' · '+ufs+(ufs===1?' UF com avaliações':' UFs com avaliações');
+ el.hidden=false;
+ }catch{}}
+ addEventListener('pageshow',refresh);
+})();</script></footer>
 <script>
 (()=>{
 const el=id=>document.getElementById(id),box=el('shareBox'),field=el('copyPanel').querySelector('input'),url=field.value;
