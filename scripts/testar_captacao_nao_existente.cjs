@@ -22,6 +22,17 @@ vm.runInContext(fs.readFileSync('sw-guia18.js','utf8')+'\nthis.attach=attachFrie
   ctx.bpfClearInactiveCatchment(scope,values);assert.equal(values.CampoTeste,'Off');
   values.BPF_CatchmentStatus_4='active';assert(!ctx.bpfCatchmentUnavailable(4));ctx.bpfRestoreInactiveScope(scope,values);
   assert.equal(values.CampoTeste,'1');assert.equal(values.CampoTeste_0,'0');
+  const lockStart=html.indexOf(` for(const el of document.querySelectorAll('.page[data-page="0"] [data-field]')){`);
+  const lockEnd=html.indexOf(" for(const el of document.querySelectorAll('[data-image]')){",lockStart);
+  assert(lockStart>=0&&lockEnd>lockStart,'bloqueio presente no guia transformado');
+  const elements=['fill_2','fill_6','fill_10','Group1','fill_3','fill_7','fill_11','Group2'].map(name=>({dataset:{field:name},style:{},matches:()=>true,setAttribute(){},removeAttribute(){}}));
+  ctx.document={querySelectorAll:()=>elements};ctx.derived=new Set();ctx.bpfAnswerTargets=new Set();
+  values.BPF_CatchmentStatus_1='active';values.BPF_CatchmentStatus_2='absent';values.fill_3='Fonte preservada';
+  vm.runInContext(html.slice(lockStart,lockEnd),ctx);
+  assert(elements.slice(0,4).every(el=>!el.disabled));assert(elements.slice(4).every(el=>el.disabled));
+  for(const status of ['inactive','service']){values.BPF_CatchmentStatus_2=status;vm.runInContext(html.slice(lockStart,lockEnd),ctx);assert(elements.slice(4).every(el=>el.disabled));}
+  values.BPF_CatchmentStatus_2='active';vm.runInContext(html.slice(lockStart,lockEnd),ctx);
+  assert(elements.slice(4).every(el=>!el.disabled));assert.equal(values.fill_3,'Fonte preservada');
   assert(html.includes('absent:"NÃO EXISTENTE"'));
   const conductionStart=html.indexOf('function bpfConductionStatus('),conductionEnd=html.indexOf('function bpfLineHeaderRect(',conductionStart);
   assert(conductionStart>=0&&conductionEnd>conductionStart);
