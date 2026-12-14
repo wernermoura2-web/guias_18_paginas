@@ -143,7 +143,7 @@
    const previous=JSON.parse(base);
    try{bpfApplyLoadedPhotoPages(next,pics);Object.assign(values,next);Object.assign(images,pics);recalc();sync();}
    catch(err){bpfApplyLoadedPhotoPages(previous.values,previous.images);for(const k of Object.keys(values))if(!Object.hasOwn(previous.values,k))delete values[k];for(const k of Object.keys(images))if(!Object.hasOwn(previous.images,k))delete images[k];Object.assign(values,previous.values);Object.assign(images,previous.images);recalc();sync();throw err;}
-   window.guiaEst?.send(10);team18.imports.push({hash,file:file.name,at:new Date().toISOString(),processes:[...selected.map(x=>x.code),...new Set(extras)]});team18.imports=team18.imports.slice(-200);dirty=true;window.GuiaRecovery?.schedule?.();
+   window.guiaEst?.send(10);team18.imports.push({hash,file:file.name,at:new Date().toISOString(),processes:[...selected.map(x=>x.code),...new Set(extras)]});team18.imports=team18.imports.slice(-200);dirty=true;window.GuiaUsoPublico?.verificar();window.GuiaRecovery?.schedule?.();
    status('Arquivo incorporado: '+file.name+'. Confira as observações, os resultados e a matriz de risco. Salve o JSON consolidado.');skip();
   }catch(err){error.textContent=err.message;error.hidden=false;error.scrollIntoView({block:'center'});}};
   active.busy=false;
