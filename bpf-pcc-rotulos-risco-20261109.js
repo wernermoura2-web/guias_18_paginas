@@ -53,7 +53,7 @@ function sourceData(){
  }catch(error){return null;}
 }
 function failures(data){
- const fail=new Map(),values=data.guide.values;
+ const values=data.guide.values,fail=window.bpfSimplifiedPCCFailures?.(values)||new Map();
  for(const page of data.phrases){
   for(const row of (page.rows||[]))for(const scope of (row.scopes||[])){
    for(let index=0;index<(scope.phrases||[]).length;index++){

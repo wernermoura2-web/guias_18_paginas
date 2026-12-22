@@ -36,6 +36,9 @@
   .bpf-ui-actions:has(.bpf-ui-pdf){grid-template-columns:repeat(2,minmax(0,1fr))}
   .bpf-ui-actions>.bpf-ui-pdf,.bpf-ui-actions>.bpf-menu-help-pair:has(>.bpf-ui-pdf){grid-column:1/-1}
   .bpf-ui-pdf{display:grid;gap:10px;padding:10px;border:1px solid #bdd4e1;border-radius:11px;background:#fff;text-align:center}
+  .bpf-ui-pdf-simple{display:none}
+  .bpf-simplified .bpf-ui-pdf :is(.bpf-ui-pdf-title,.bpf-ui-pdf-track){display:none}
+  .bpf-simplified .bpf-ui-pdf-simple{display:block;width:100%}
   .bpf-ui-pdf-title{color:#19445c;font-size:16px;font-weight:750}
   .bpf-ui-pdf-track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:24px;background:#e2ebf1;touch-action:pan-y pinch-zoom;user-select:none}
   .bpf-ui-pdf-track button{min-width:0;min-height:44px;padding:6px;border:0;border-radius:24px;background:transparent;color:#19445c;font-size:14px;font-weight:700;touch-action:inherit}
@@ -120,7 +123,14 @@
      button.setAttribute('aria-label','Imprimir PDF '+text);
      return button;
    });
+   const simple=document.createElement('button');
+   simple.type='button';
+   simple.className='bpf-ui-action bpf-ui-pdf-simple';
+   simple.textContent='Imprimir PDF';
+   simple.dataset.bpfHelp='1';
+   simple.addEventListener('click',()=>print(false));
    function sync(){
+     simple.disabled=original.disabled;
      buttons.forEach((button,index)=>{
        button.setAttribute('aria-pressed',String(annex.checked===(index===1)));
        button.disabled=original.disabled;
@@ -157,7 +167,7 @@
    annex.addEventListener('change',sync);
    new MutationObserver(sync).observe(original,{attributes:true,attributeFilter:['disabled']});
    track.append(...buttons);
-   group.append(title,track);
+   group.append(title,track,simple);
    mark(original);
    mark(annex.closest('label')||annex);
    sync();
@@ -549,7 +559,7 @@
   ];
   const riskFields=['Dropdown60','Dropdown61','Dropdown62','Dropdown63','Dropdown64','Dropdown65','Dropdown66','Dropdown67'];
   function failedPCC(v){
-   const failed=new Map();
+   const failed=window.bpfSimplifiedPCCFailures?.(v)||new Map();
    if(typeof BPF_PHRASES==='undefined'||typeof bpfPhraseName!=='function')return failed;
    for(const page of BPF_PHRASES)for(const row of (page.rows||[]))for(const scope of (row.scopes||[])){
     for(let i=0;i<(scope.phrases||[]).length;i++){
