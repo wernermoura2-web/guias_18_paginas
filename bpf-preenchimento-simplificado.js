@@ -2,11 +2,11 @@
 (() => {
  'use strict';
  const modeTitle='Preenchimento simplificado — F para Outras informações';
- const summary='Marque Sim ou Não na tabela. Use o F para preencher Outras informações e anexar fotos.';
- const instructions='Marque Sim ou Não manualmente na linha do item, para cada captação ou grupo aplicável. Abra o F para preencher Outras informações. As escolhas nessa seção podem abrir campos complementares. Use Salvar e fechar para registrar o preenchimento e as fotos.';
+ const summary='Marque Sim ou Não na tabela. Use o F para preencher Outras informações, quando houver, e anexar fotos do processo.';
+ const instructions='Marque Sim ou Não manualmente na linha do item, para cada captação ou grupo aplicável. Abra o F para preencher Outras informações. As escolhas nessa seção podem abrir campos complementares. As fotos são livres e recebem apenas a identificação do processo. Use Salvar e fechar para registrar o preenchimento e as fotos.';
  const insertionHelp='No F, expanda Inserir em Observações gerais, selecione os textos de Outras informações, indique a unidade e escolha Inserir como OBS ou Inserir como NC. Confira o texto inserido e complete o que foi constatado.';
  const format='Comece cada linha com OBS (observação) ou NC (não conformidade). Indique o item, o F e a captação, linha ou grupo aplicável antes de descrever o que foi constatado.';
- const videoSource='./videos-capacitacao/Preenchimento_simplificado_sem_telas_F.mp4?v=20261222-f-informacoes-v4';
+ const videoSource='./videos-capacitacao/Preenchimento_simplificado_sem_telas_F.mp4?v=20261222-foto-processo-v5';
  const detailsLabels={
   sanitizers:'Identifique o saneante, a concentração, o tempo de contato e a frequência, quando aplicáveis.',
   telemetry:'Indique o parâmetro monitorado e onde a leitura é feita.',
@@ -229,7 +229,7 @@
   catalog??=bpfWaterCheck.metrics(values,true);
   const heading=text('h2','Avisos do item '+row.code);
   heading.id='bpf-simple-advice-title';
-  advice.replaceChildren(heading,text('p','Clique no F para preencher Outras informações e anexar fotos.'),renderRow(page,row));
+  advice.replaceChildren(heading,text('p','Clique no F para abrir as fotos do processo e as Outras informações disponíveis.'),renderRow(page,row));
   opener=button;
   advice.hidden=false;
   advice.scrollTop=0;
@@ -250,8 +250,9 @@
   editor.id='bpf-editor';
   editor.className='bpf-editor bpf-simplified-information';
   editor.setAttribute('aria-label','Item '+row.code+' — Outras informações');
-  editor.append(text('h2','Item '+row.code+' — Outras informações'),
-   text('p','Registre as informações complementares e anexe fotos, se necessário. Marque Sim ou Não diretamente na tabela.'));
+  const title=text('h2','Item '+row.code+' — Outras informações');
+  const hint=text('p','Registre as informações complementares. Marque Sim ou Não diretamente na tabela.');
+  editor.append(title,hint);
   bpfAddPhotoFromF(editor,activeRow,page);
   function finish(){
    if(!bpfDismissEditor())return;
@@ -284,10 +285,14 @@
    }
    editor.append(section);
   }
-  if(!hasInformation)editor.append(text('p','Este item não tem campos de Outras informações.'));
+  if(!hasInformation){
+   title.textContent='Item '+row.code+' — Fotos';
+   editor.setAttribute('aria-label',title.textContent);
+   hint.remove();
+  }
   editor.bpfCommit=()=>{
    if(typeof bpfImageImportBusy!=='undefined'&&bpfImageImportBusy)return false;
-   bpfSyncObservation(activeRow,page);
+   if(hasInformation)bpfSyncObservation(activeRow,page);
    changed();recalc();window.GuiaRecovery?.schedule?.();
    return true;
   };
