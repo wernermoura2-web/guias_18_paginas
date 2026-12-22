@@ -1827,6 +1827,50 @@ const bpfWaterCheck = (() => {
   return true;
  }
 
+ // O modo de consulta mostra os mesmos campos condicionais sem controles de resposta.
+ function consultation(page,row,panel){
+  const config=get(row,panel.id);
+  const checks=config?.checks||[];
+  const labels=entries=>entries.map(([,label])=>label).join(', ');
+  const conditionalFields={
+   sanitizers:()=>['Sanitizantes disponíveis: '+labels(products),'Periodicidade de cada produto: '+frequencies.join(', '),'Quando escolher Outros, identifique o sanitizante. Quando a periodicidade for Outra, especifique.'],
+   'packaging-sanitizers':criterion=>['Produtos disponíveis: '+labels(criterion.products||[]),'Se escolher Outros, identifique o produto.'],
+   telemetry:()=>['Parâmetros monitorados: '+labels(telemetry)],
+   residue:criterion=>['Resíduos avaliados: '+labels(residueTypes),'Indicadores utilizados: '+labels(residueIndicators),'Se escolher Outros, especifique o resíduo, o indicador ou o método.','Para kit específico de ácido peracético, identifique método, fabricante, modelo e faixa de medição.',!criterion.recordInPanel?'Informe se há registro do resultado.':''].filter(Boolean),
+   'inspection-frequency':()=>['Frequência de inspeção visual: mensal, trimestral, semestral, anual ou outra. Especifique se escolher Outros.'],
+   filter:()=>['Frequência de troca do filtro de ar microbiológico: '+frequencies.join(', ')+'; especifique se for outra.'],
+   recirculation:()=>['Procedimento de recirculação: '+recirculation.join(', ')],
+   measure:criterion=>[criterion.detailLabel||'Descreva a medida de controle.']
+  };
+  const result=[];
+  for(const criterion of checks){
+   const fields=conditionalFields[criterion.details]?.(criterion)||[];
+   const condition=[];
+   if(criterion.requires){
+    const refers=checks.find(other=>other.id===criterion.requires);
+    const value=criterion.requiresAnswer||'1';
+    const label=refers?.answerLabels?.[value]||({0:'Não',1:'Sim'})[value]||value;
+    if(refers)condition.push('Se a resposta a “'+refers.label+'” for '+label+'.');
+   }
+   if(criterion.requiresStoredBottles)condition.push('Para garrafas armazenadas.');
+   if(criterion.requiresAnyRinseYes)condition.push('Quando houver enxágue com solução desinfetante.');
+   if(criterion.route)condition.push(criterion.route==='silo'?'No transporte com silo externo.':'No transporte direto.');
+   if(criterion.answerLabels)fields.unshift('Opções: '+Object.values(criterion.answerLabels).join(' / '));
+   if(!fields.length&&!condition.length)continue;
+   result.push({caption:criterion.label,fields:[...condition,...fields],information:isInformation(config,criterion)});
+  }
+  if(row.code==='4.3.3'&&panel.id===1)result.push({caption:'Elemento filtrante utilizado',information:true,fields:[filterMedia.join(', '),'Se escolher Outros, especifique o elemento.']});
+  if(row.code==='4.10.3'&&panel.id<3)result.push({caption:cqVisualQuestion,information:true,fields:['Se houver conferência visual, verifique se houve formação de colônias.','Se houver formação de colônias, descreva as cores observadas.']});
+  for(const group of cqAuditSections(page,row,panel))for(const section of cqAuditGroups[group]){
+   for(const question of section.questions.filter(q=>q.parent||q.choices?.length||q.otherChoice)){
+    const parent=cqAuditGroups[group].flatMap(part=>part.questions).find(q=>q.id===question.parent);
+    const fields=[parent&&'Se a resposta a “'+parent.question+'” for Sim.',question.choices?.length&&question.choices.join(', '),question.otherChoice&&'Descreva outras informações ausentes ou incompletas.'].filter(Boolean);
+    if(fields.length)result.push({caption:question.question,fields,information:true});
+   }
+  }
+  return result;
+ }
+
  function element(tag,caption){
   const node=document.createElement(tag);
   if(caption)node.textContent=caption;
@@ -2443,7 +2487,7 @@ const bpfWaterCheck = (() => {
  }}
  return catalog?[...map.values()]:[...map.values()].filter(r=>r[1]+r[2]+r[3]).map(r=>r.slice(0,4))
  }
- return {metrics,get,registerReview,renderMachine,renderReception,receptionSummary,receptionAnnex,preparePhrases,ensure469FOrder,ensure458FOrder,renderReservoirFrequency,renderReservoirFilterInfo,renderReservoirPopInfo,reservoirPopReport,renderPackagingPopInfo,packagingPopReport,renderCQVisualInfo,cqVisualReport,renderCQAudit,cqAuditReport,reservoirFrequencyAnnex,capsExamples,init,apply,report,summary,validate,validateMandatory,render,enableHoverUnit};
+ return {metrics,get,consultation,registerReview,renderMachine,renderReception,receptionSummary,receptionAnnex,preparePhrases,ensure469FOrder,ensure458FOrder,renderReservoirFrequency,renderReservoirFilterInfo,renderReservoirPopInfo,reservoirPopReport,renderPackagingPopInfo,packagingPopReport,renderCQVisualInfo,cqVisualReport,renderCQAudit,cqAuditReport,reservoirFrequencyAnnex,capsExamples,init,apply,report,summary,validate,validateMandatory,render,enableHoverUnit};
 })();
 
 
