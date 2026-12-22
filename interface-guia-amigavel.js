@@ -1,4 +1,4 @@
-/* Interface simplificada do Guia BPF. Não altera dados, cálculos ou PDF. */
+/* Interface simplificada do Guia BPF. Usa a exportação de PDF do formulário. */
 (()=>{'use strict';
  if(window.__BPF_UI_FRIENDLY_20261106)return;
  window.__BPF_UI_FRIENDLY_20261106=true;
@@ -33,6 +33,16 @@
   .bpf-ui-hub button{font-family:inherit;cursor:pointer;touch-action:manipulation}
   .bpf-ui-arrow{width:45px;min-width:45px;border:1px solid #bacfda;border-radius:9px;background:#fff;color:#145d83;font-size:25px;font-weight:650}
   .bpf-ui-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:15px}
+  .bpf-ui-actions:has(.bpf-ui-pdf){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bpf-ui-actions>.bpf-ui-pdf,.bpf-ui-actions>.bpf-menu-help-pair:has(>.bpf-ui-pdf){grid-column:1/-1}
+  .bpf-ui-pdf{display:grid;gap:10px;padding:10px;border:1px solid #bdd4e1;border-radius:11px;background:#fff;text-align:center}
+  .bpf-ui-pdf-title{color:#19445c;font-size:16px;font-weight:750}
+  .bpf-ui-pdf-track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:24px;background:#e2ebf1;touch-action:pan-y pinch-zoom;user-select:none}
+  .bpf-ui-pdf-track button{min-width:0;min-height:44px;padding:6px;border:0;border-radius:24px;background:transparent;color:#19445c;font-size:14px;font-weight:700;touch-action:inherit}
+  .bpf-ui-pdf-track button[aria-pressed="true"]{background:#086887;color:#fff}
+  .bpf-ui-pdf-track button[aria-pressed="true"]::before{content:"🖨︎";margin-inline-end:6px}
+  .bpf-ui-pdf-track button:focus-visible{outline:3px solid #f2ad35;outline-offset:2px;z-index:1}
+  .bpf-ui-pdf-track button:disabled{cursor:wait}
   .bpf-ui-action{min-height:63px;border:1px solid #bdd4e1;border-radius:11px;padding:10px 9px;background:#fff;color:#19445c;font-size:14px;font-weight:700;text-align:center;line-height:1.25}
   .bpf-ui-action.primary{background:#087aaa;border-color:#087aaa;color:#fff}
   .bpf-ui-action:focus-visible,.bpf-ui-arrow:focus-visible,.bpf-ui-hub summary:focus-visible{outline:3px solid #f2ad35;outline-offset:2px}
@@ -89,6 +99,69 @@
    b.textContent=text;
    b.addEventListener('click',()=>{original.click()});
    mark(original);return b;
+ }
+ function makePdfControl(original,annex){
+   if(!annex)return makeButton('Imprimir PDF',original);
+   const group=document.createElement('div');
+   group.className='bpf-ui-pdf';
+   group.dataset.bpfHelpTitle='Imprimir PDF';
+   group.setAttribute('role','group');
+   group.setAttribute('aria-labelledby','bpf-ui-pdf-title');
+   const title=document.createElement('span');
+   title.id='bpf-ui-pdf-title';
+   title.className='bpf-ui-pdf-title';
+   title.textContent='Imprimir PDF';
+   const track=document.createElement('div');
+   track.className='bpf-ui-pdf-track';
+   const buttons=['Sem Anexo F','Com Anexo F'].map(text=>{
+     const button=document.createElement('button');
+     button.type='button';
+     button.textContent=text;
+     button.setAttribute('aria-label','Imprimir PDF '+text);
+     return button;
+   });
+   function sync(){
+     buttons.forEach((button,index)=>{
+       button.setAttribute('aria-pressed',String(annex.checked===(index===1)));
+       button.disabled=original.disabled;
+     });
+   }
+   function print(withAnnex){
+     if(original.disabled)return;
+     if(annex.checked!==withAnnex)annex.click();
+     original.click();
+     sync();
+   }
+   let gesture=null,suppressClick=false;
+   track.addEventListener('pointerdown',event=>{
+     if(!event.isPrimary||event.button!==0||original.disabled)return;
+     suppressClick=false;
+     gesture={id:event.pointerId,x:event.clientX,y:event.clientY};
+     event.target.setPointerCapture(event.pointerId);
+   });
+   track.addEventListener('pointercancel',()=>{gesture=null});
+   track.addEventListener('pointerup',event=>{
+     if(gesture?.id!==event.pointerId)return;
+     const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
+     gesture=null;
+     if(Math.abs(dx)<28||Math.abs(dx)<=Math.abs(dy))return;
+     suppressClick=true;
+     print(dx>0);
+   });
+   track.addEventListener('click',event=>{
+     if(!suppressClick||event.detail===0)return;
+     suppressClick=false;
+     event.stopImmediatePropagation();
+   },true);
+   buttons.forEach((button,index)=>button.addEventListener('click',()=>print(index===1)));
+   annex.addEventListener('change',sync);
+   new MutationObserver(sync).observe(original,{attributes:true,attributeFilter:['disabled']});
+   track.append(...buttons);
+   group.append(title,track);
+   mark(original);
+   mark(annex.closest('label')||annex);
+   sync();
+   return group;
  }
  function hideIntro(){
   const starts=['Guia BPF para preenchimento no navegador.','Preencha os campos sobre o guia.','Guia em branco. Salve em arquivo antes de fechar.'];
@@ -207,7 +280,8 @@
   const tutorial=document.createElement('a');tutorial.className='bpf-ui-action';tutorial.href='./index.html';tutorial.target='_top';tutorial.textContent='Menu principal';tutorial.style.cssText='display:flex;align-items:center;justify-content:center;margin:8px 0 16px;width:100%;min-height:44px;text-decoration:none';root.appendChild(tutorial);
   const lbl=document.createElement('div');lbl.className='bpf-ui-label';lbl.textContent='ARQUIVOS E RELATÓRIOS';root.appendChild(lbl);
   const actions=document.createElement('div');actions.className='bpf-ui-actions';
-  actions.append(makeButton('Salvar arquivo',save,true),makeButton('Abrir preenchimento',open),makeButton('Imprimir PDF',pdf));
+  const annex=document.getElementById('bpf-include-annex');
+  actions.append(makeButton('Salvar arquivo',save,true),makeButton('Abrir preenchimento',open),makePdfControl(pdf,annex));
   root.appendChild(actions);
   const direct=document.createElement('button');direct.type='button';direct.className='bpf-ui-action';direct.textContent='Importar arquivos de colegas (sem código)';direct.style.cssText='width:100%;margin:0 0 12px;min-height:52px';
   direct.onclick=()=>window.BPFDirectImport?window.BPFDirectImport.open():alert('A importação está sendo carregada. Tente novamente.');
@@ -265,15 +339,6 @@
   printActions.appendChild(editableGuide);
   extra.content.appendChild(printActions);
   if(revise)mark(revise);
-  const annex=Array.from(document.querySelectorAll('input[type=checkbox]'))
-    .find(el=>!el.closest('#bpf-ui-hub')&&/Anexar F ao PDF/i.test(norm(el.parentElement?.textContent)));
-  if(annex){
-    const row=document.createElement('label');row.className='bpf-ui-mini';
-    const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=annex.checked;
-    checkbox.addEventListener('change',()=>{if(annex.checked!==checkbox.checked)annex.click()});
-    row.append(checkbox,document.createTextNode('Anexar Frases ao Guia Impresso'));extra.content.appendChild(row);
-    if(annex.parentElement?.tagName==='LABEL')annex.parentElement.classList.add('bpf-ui-original');
-  }
   const ranges=Array.from(document.querySelectorAll('input[type=range]')).filter(el=>!el.closest('#bpf-ui-hub'));
   const zoom=ranges.find(el=>/zoom/i.test(norm(el.parentElement?.textContent)))||ranges[0];
   if(zoom){
