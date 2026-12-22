@@ -1,12 +1,12 @@
 /* Preenchimento direto nas tabelas e avisos de verificação por F. */
 (() => {
  'use strict';
- const modeTitle='Preenchimento simplificado — F apenas para consulta';
- const summary='Marque Sim ou Não na tabela. Use o F para consultar e inserir Outras informações em Observações gerais.';
- const instructions='Marque Sim ou Não manualmente na linha do item, para cada captação ou grupo aplicável. Abra o F para consultar os requisitos e os campos condicionais.';
+ const modeTitle='Preenchimento simplificado — F para Outras informações';
+ const summary='Marque Sim ou Não na tabela. Use o F para preencher Outras informações e anexar fotos.';
+ const instructions='Marque Sim ou Não manualmente na linha do item, para cada captação ou grupo aplicável. Abra o F para preencher Outras informações. As escolhas nessa seção podem abrir campos complementares. Use Salvar e fechar para registrar o preenchimento e as fotos.';
  const insertionHelp='No F, expanda Inserir em Observações gerais, selecione os textos de Outras informações, indique a unidade e escolha Inserir como OBS ou Inserir como NC. Confira o texto inserido e complete o que foi constatado.';
  const format='Comece cada linha com OBS (observação) ou NC (não conformidade). Indique o item, o F e a captação, linha ou grupo aplicável antes de descrever o que foi constatado.';
- const videoSource='./videos-capacitacao/Preenchimento_simplificado_sem_telas_F.mp4?v=20261222-consulta-f-v3';
+ const videoSource='./videos-capacitacao/Preenchimento_simplificado_sem_telas_F.mp4?v=20261222-f-informacoes-v4';
  const detailsLabels={
   sanitizers:'Identifique o saneante, a concentração, o tempo de contato e a frequência, quando aplicáveis.',
   telemetry:'Indique o parâmetro monitorado e onde a leitura é feita.',
@@ -32,23 +32,7 @@
   .bpf-simple-advice ul{margin:6px 0 0;padding-left:21px}
   .bpf-simple-advice button{min-height:38px;padding:6px 10px;background:#086887;color:white;border:0;border-radius:7px;font:inherit;font-weight:700;cursor:pointer}
   .bpf-simple-advice footer{margin-top:12px}
-  .bpf-simple-item-link{display:none;align-items:center;justify-content:center;padding:0;border:1px solid #07577b;border-radius:3px;background:#087aaa;color:#fff;font:800 2.3cqw Arial,sans-serif;cursor:help}
-  .bpf-simple-item-link:focus-visible{outline:2px solid #f2ad35;outline-offset:1px}
-  :root.bpf-simplified #pages .page :is(button.bpf-f,button.bpf-f-destaque):not(.bpf-simple-item-link){display:none!important}
-  .bpf-simplified #pages .page .bpf-item-code>span{pointer-events:none}
-  .bpf-simplified #pages .page .bpf-item-code>.bpf-simple-item-link{display:flex;position:relative;z-index:51;grid-row:2;min-height:0;min-width:0;width:100%;height:100%;line-height:1}
-  .bpf-f-consult{box-sizing:border-box;width:min(94vw,730px);max-height:88dvh;padding:0;border:1px solid #88aec3;border-radius:12px;color:#173b50;background:#fff;font:15px/1.45 Arial,sans-serif}
-  .bpf-f-consult::backdrop{background:#0d2d48a8}
-  .bpf-f-consult>header{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:1;background:#0b5c91!important;color:#fff!important}
-  .bpf-f-consult h2{font-size:19px;margin:0}
-  .bpf-f-consult .bpf-consult-body{padding:12px 16px}
-  .bpf-f-consult section{margin:15px 0;padding:12px 14px;border:1px solid #94b3c6;border-radius:8px;background:#f8fcff}
-  .bpf-f-consult h3,.bpf-f-consult h4{margin:0 0 8px}
-  .bpf-f-consult ul{padding-left:22px}
-  .bpf-f-consult button{min-height:44px;padding:7px 12px;border:1px solid #94b3c6;border-radius:7px;background:#fff;color:#12435f;font:700 14px Arial;cursor:pointer}
-  .bpf-f-consult .bpf-consult-extra{padding:10px 12px;margin:10px 0;background:#e9f5fa;border-left:3px solid #086887}
-  .bpf-f-consult .bpf-consult-extra li{margin-bottom:6px}
-  .bpf-f-consult .bpf-consult-insert{margin-top:12px;padding:8px 10px;border:1px solid #94b3c6;border-radius:7px;background:#fff}
+  #bpf-editor.bpf-editor .bpf-consult-insert{margin-top:12px;padding:8px 10px;border:1px solid #94b3c6;border-radius:7px;background:#fff}
   .bpf-consult-insert summary{cursor:pointer;padding:5px 0;font-weight:700}
   .bpf-consult-insert label{display:flex;align-items:baseline;gap:7px;margin:7px 0}
   .bpf-consult-insert select{max-width:100%;font:inherit}
@@ -56,7 +40,7 @@
   .bpf-consult-insert button:disabled{opacity:.55;cursor:default}
   .bpf-simple-video{max-width:min(90vw,460px);box-sizing:border-box;border:1px solid #bdd4e1;border-radius:12px}
   .bpf-simple-video video{display:block;width:100%;max-height:72dvh;margin-top:8px}
-  @media print{.bpf-ui-simple-fill,.bpf-simple-advice,.bpf-simple-item-link,.bpf-simple-video,.bpf-f-consult{display:none!important}}
+  @media print{.bpf-ui-simple-fill,.bpf-simple-advice,.bpf-simple-video{display:none!important}}
  `;
  document.head.append(style);
  let toggle;
@@ -181,7 +165,7 @@
   details.append(...buttons);
   return details;
  }
- function renderRow(page,row,observations=null,onInsert=null){
+ function renderRow(page,row){
   const article=document.createElement('article');
   const line=[7,9].includes(page.page)?'Retornáveis':[8,10].includes(page.page)?'Descartáveis':'Geral';
   for(const panel of bpfPanels(page,row)){
@@ -200,22 +184,6 @@
     option&&option!==phrase.text?option:phrase.text,phrase.guidance
    ].filter(Boolean).join(' — ')),...(panel.checklist||[])];
    list(group,requirements);
-   const branches=onInsert?(bpfWaterCheck.consultation?.(page,row,panel)||[]):[];
-   if(branches.length){
-    const details=document.createElement('div');
-    details.className='bpf-consult-extra';
-    details.append(text('h4','Campos condicionais da tela F'));
-    for(const branch of branches){
-     details.append(text('p',branch.caption));
-     list(details,branch.fields);
-    }
-    group.append(details);
-   }
-   if(observations){
-    const texts=[...other,...branches.filter(branch=>branch.information).flatMap(branch=>[branch.caption,...branch.fields])];
-    const insert=insertControls(page,row,panel,texts,observations,onInsert);
-    if(insert)group.append(insert);
-   }
    article.append(group);
   }
   return article;
@@ -261,52 +229,82 @@
   catalog??=bpfWaterCheck.metrics(values,true);
   const heading=text('h2','Avisos do item '+row.code);
   heading.id='bpf-simple-advice-title';
-  advice.replaceChildren(heading,text('p','Clique no F para abrir a consulta completa.'),renderRow(page,row));
+  advice.replaceChildren(heading,text('p','Clique no F para preencher Outras informações e anexar fotos.'),renderRow(page,row));
   opener=button;
   advice.hidden=false;
   advice.scrollTop=0;
   positionAdvice();
  }
- function openConsultation(button,sheet,page,row){
+ function openInformation(row,page){
+  if(!bpfDismissEditor())return;
   closeAdvice();
-  catalog??=bpfWaterCheck.metrics(values,true);
-  const dialog=document.createElement('dialog');
-  dialog.className='bpf-f-consult';
-  const header=document.createElement('header');
-  const heading=text('h2','Item '+row.code+' — Consulta do F');
-  heading.id='bpf-consult-title';
-  dialog.setAttribute('aria-labelledby',heading.id);
-  const close=text('button','Fechar consulta');
-  close.type='button';
-  close.addEventListener('click',()=>dialog.close());
-  header.append(heading,close);
-  const body=document.createElement('div');
-  body.className='bpf-consult-body';
+  const snapshot=bpfSnapshotEditor();
+  const activeRow={...row,scopes:row.scopes.filter(scope=>!bpfScopeUnavailable(page,scope))};
+  if(!activeRow.scopes.length){
+   alert('Nenhuma unidade disponível para este item. Confira a situação no cabeçalho da unidade.');
+   return;
+  }
+  const sheet=bpfSheets[page.page];
   const observations=sheet.querySelector('textarea.bpf-process-observation:not([readonly])');
+  const editor=document.createElement('section');
+  editor.id='bpf-editor';
+  editor.className='bpf-editor bpf-simplified-information';
+  editor.setAttribute('aria-label','Item '+row.code+' — Outras informações');
+  editor.append(text('h2','Item '+row.code+' — Outras informações'),
+   text('p','Registre as informações complementares e anexe fotos, se necessário. Marque Sim ou Não diretamente na tabela.'));
+  bpfAddPhotoFromF(editor,activeRow,page);
+  function finish(){
+   if(!bpfDismissEditor())return;
+   const button=sheet.querySelector('.bpf-f[data-code="'+row.code+'"]');
+   button?.focus({preventScroll:true});
+   button?.scrollIntoView({block:'center'});
+  }
   function goToObservations(){
-   dialog.close('observacoes');
+   if(!bpfDismissEditor())return;
    observations.focus({preventScroll:true});
    observations.scrollIntoView({block:'center'});
    observations.setSelectionRange(observations.value.length,observations.value.length);
   }
-  body.append(text('p',row.description),text('p','Confira os requisitos e as informações aplicáveis. Marque Sim ou Não na tabela e registre o resultado em Observações gerais.'),
-   renderRow(page,row,observations,goToObservations));
-  if(observations){
-   const jump=text('button','Ir para Observações gerais');
-   jump.type='button';
-   jump.addEventListener('click',goToObservations);
-   body.append(jump);
+  catalog??=bpfWaterCheck.metrics(values,true);
+  const line=[7,9].includes(page.page)?'Retornáveis':[8,10].includes(page.page)?'Descartáveis':'Geral';
+  const panels=bpfPanels(page,activeRow);
+  let hasInformation=false;
+  for(const panel of panels){
+   const section=document.createElement('fieldset');
+   section.className='bpf-group';
+   section.append(text('legend',panel.label));
+   bpfWaterCheck.renderInformation(section,page,activeRow,panel);
+   if(section.children.length<=1&&!(row.code==='4.10.4'&&panel.id===0))continue;
+   hasInformation=true;
+   if(observations){
+    const captions=catalog.filter(entry=>entry[4]===row.code&&entry[5]===line&&entry[6]==='F'+(panel.id+1))
+     .map(entry=>[entry[7],entry[8]&&'('+entry[8]+')'].filter(Boolean).join(' '));
+    const insert=insertControls(page,row,panel,captions,observations,goToObservations);
+    if(insert)section.append(insert);
+   }
+   editor.append(section);
   }
-  dialog.append(header,body);
-  dialog.addEventListener('close',()=>{
-   const focusButton=dialog.returnValue!=='observacoes';
-   dialog.remove();
-   button.setAttribute('aria-expanded','false');
-   if(focusButton&&button.isConnected)button.focus({preventScroll:true});
-  },{once:true});
-  document.body.append(dialog);
-  button.setAttribute('aria-expanded','true');
-  dialog.showModal();
+  if(!hasInformation)editor.append(text('p','Este item não tem campos de Outras informações.'));
+  editor.bpfCommit=()=>{
+   if(typeof bpfImageImportBusy!=='undefined'&&bpfImageImportBusy)return false;
+   bpfSyncObservation(activeRow,page);
+   changed();recalc();window.GuiaRecovery?.schedule?.();
+   return true;
+  };
+  const actions=document.createElement('div');
+  actions.className='bpf-editor-controls';
+  const save=text('button','Salvar e fechar');
+  const cancel=text('button','Retornar');
+  save.type=cancel.type='button';
+  save.addEventListener('click',finish);
+  cancel.addEventListener('click',()=>{
+   if(typeof bpfImageImportBusy!=='undefined'&&bpfImageImportBusy)return;
+   bpfCancelEditor(editor,snapshot,row);
+  });
+  actions.append(save,cancel);
+  editor.append(actions);
+  host.after(editor);
+  editor.scrollIntoView({block:'start',behavior:'instant'});
  }
  advice.addEventListener('pointerenter',()=>clearTimeout(closeTimer));
  advice.addEventListener('pointerleave',scheduleClose);
@@ -324,22 +322,16 @@
   if(event.target!==advice)positionAdvice();
  },{capture:true,passive:true});
  function linkItems(sheet,page){
-  for(const source of sheet.querySelectorAll('.bpf-item-code>.bpf-f[data-code]')){
-   if(source.parentElement.querySelector('.bpf-simple-item-link'))continue;
-   const row=page.rows.find(item=>item.code===source.dataset.code);
+  for(const button of sheet.querySelectorAll('.bpf-item-code>.bpf-f[data-code]')){
+   if(button.dataset.bpfSimpleHover)continue;
+   const row=page.rows.find(item=>item.code===button.dataset.code);
    if(!row)continue;
-   const button=text('button','F');
-   button.type='button';
-   button.className='bpf-simple-item-link';
-   button.setAttribute('aria-label','F — Avisos do item '+row.code);
-   button.setAttribute('aria-haspopup','dialog');
-   button.setAttribute('aria-expanded','false');
+   button.dataset.bpfSimpleHover='1';
    button.addEventListener('pointerenter',event=>{
-    if(event.pointerType==='mouse')openAdvice(button,page,row);
+    if(event.pointerType==='mouse'&&bpfSimplifiedActive()&&!document.querySelector('#bpf-editor'))
+     openAdvice(button,page,row);
    });
    button.addEventListener('pointerleave',scheduleClose);
-   button.addEventListener('click',()=>openConsultation(button,sheet,page,row));
-   source.after(button);
   }
  }
  function refresh(){
@@ -352,7 +344,7 @@
   const page=sheet&&BPF_PHRASES.find(entry=>entry.page===Number(sheet.dataset.page));
   if(page)linkItems(sheet,page);
  }
- window.BPFSimplified={refresh};
+ window.BPFSimplified={refresh,open:openInformation};
  mountMenu();
  if(!toggle){
   const observer=new MutationObserver(()=>{

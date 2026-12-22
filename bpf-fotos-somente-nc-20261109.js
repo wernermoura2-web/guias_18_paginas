@@ -104,12 +104,13 @@ window.BPFPhotoIndividualShortcut=function(area,host,page,row,panel,getAnswer,it
  iconButton(area,tools,page,row.code,panel,getAnswer,item);
 };
 window.bpfAddPhotoFromF=function(editor,row,page){
+ const simplified=editor.classList.contains('bpf-simplified-information');
  const bar=document.createElement('div');bar.className='bpf-f-photo-tools bpf-nc-photo';bar.tabIndex=-1;
  const label=document.createElement('label');label.textContent='Foto do F:';
- const select=document.createElement('select');select.setAttribute('aria-label','Selecionar F e resultado');label.append(select);
+ const select=document.createElement('select');select.setAttribute('aria-label',simplified?'Selecionar F da foto':'Selecionar F e resultado');label.append(select);
  const typeLabel=document.createElement('label');typeLabel.textContent='Tipo de foto';
  const type=document.createElement('select');type.setAttribute('aria-label','Tipo de foto');
- for(const [v,t] of [['assessment','Evidência da avaliação'],['obs','Evidência da OBS'],['nc','Evidência da NC'],['document','Documento conferido']]){const o=document.createElement('option');o.value=v;o.textContent=t;type.append(o);}typeLabel.append(type);
+ for(const [v,t] of (simplified?[['assessment','Evidência de Outras informações'],['document','Documento conferido']]:[['assessment','Evidência da avaliação'],['obs','Evidência da OBS'],['nc','Evidência da NC'],['document','Documento conferido']])){const o=document.createElement('option');o.value=v;o.textContent=t;type.append(o);}typeLabel.append(type);
  const nameLabel=document.createElement('label');nameLabel.textContent='Identificação do documento (opcional)';
  const name=document.createElement('input');name.type='text';name.maxLength=80;name.placeholder='Ex.: POP de higienização';nameLabel.append(name);
  const button=document.createElement('button');button.type='button';button.textContent='Escolher do dispositivo';
@@ -121,7 +122,7 @@ window.bpfAddPhotoFromF=function(editor,row,page){
  const units=document.createElement('fieldset');units.className='bpf-photo-units';
  bar.append(label,typeLabel,nameLabel,units,button,camera,status,preview,view);editor.append(bar);
  let list=[],filter=null,optionLabel='',selectedUnits=new Set(),unitGroup='';
- const groupResult=item=>item.answer==='1'?(type.value==='obs'?'SIM (OBS)':item.result):item.answer==='0'?(type.value==='nc'?'NÃO (NC)':item.result):'Documento conferido';
+ const groupResult=item=>simplified?(type.value==='document'?'Documento conferido':'Outras informações'):item.answer==='1'?(type.value==='obs'?'SIM (OBS)':item.result):item.answer==='0'?(type.value==='nc'?'NÃO (NC)':item.result):'Documento conferido';
  function renderUnits(){
   const group=list.find(g=>g.id===select.value);
   if(unitGroup!==group?.id){selectedUnits.clear();unitGroup=group?.id||'';}
@@ -141,7 +142,8 @@ window.bpfAddPhotoFromF=function(editor,row,page){
  function refresh(message=''){
   const previous=select.value,documents=type.value==='document';
   nameLabel.hidden=!documents;
-  let items=eligible(page,row,documents);
+  let items=eligible(page,row,documents||simplified);
+  if(simplified)items=items.map(item=>({...item,answer:''}));
   if(type.value==='obs')items=items.filter(item=>item.answer==='1');
   if(type.value==='nc')items=items.filter(item=>item.answer==='0');
   if(filter){
@@ -158,12 +160,13 @@ window.bpfAddPhotoFromF=function(editor,row,page){
   }
   list=[...groups.values()];
   select.replaceChildren();
-  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=list.length?'Selecione F e resultado':'Nenhuma opção disponível';select.append(placeholder);
+  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=list.length?(simplified?'Selecione o F da foto':'Selecione F e resultado'):'Nenhuma opção disponível';select.append(placeholder);
   for(const item of list){const o=document.createElement('option');o.value=item.id;o.textContent=item.f+' — '+groupResult(item);select.append(o);}
   if(list.some(item=>item.id===previous))select.value=previous;
   else if(list.length===1)select.value=list[0].id;
   else select.value='';
   renderUnits();button.disabled=camera.disabled=!select.value;
+  if(simplified){status.textContent=message||'Selecione o F da foto e, se desejar, identifique a unidade.';return;}
   status.textContent=message||(list.length?(documents?'Identifique o documento e selecione uma ou mais fotos.':'O vínculo com o F e o resultado já está definido. Marque uma ou mais unidades somente se desejar identificá-las.'):'Marque SIM ou NÃO no F. Para foto de NÃO, preencha também a NC; para um documento conferido, altere o tipo de foto.');
  }
  const clear=document.createElement('button');clear.type='button';clear.textContent='Mostrar todos os F';clear.style.cssText='background:#e5f1f7;color:#17445c;border:1px solid #a9c5d5';clear.hidden=true;bar.insertBefore(clear,status);

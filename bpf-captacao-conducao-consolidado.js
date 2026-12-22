@@ -887,13 +887,13 @@ const bpfWaterCheck = (() => {
   const labels=reservoirDeviceQuestions[e.index];
   return withRef(labels?labels[answer==='1'?1:2]:bpfUnifiedOption(row,e)+': '+(answer==='1'?'Sim':'Não'),refFor('4.3.3','device-'+e.index));
  }
- function renderCompactReservoir(card,page,row,panel){
+ function renderCompactReservoir(card,page,row,panel,informationOnly=false){
   const state=compactReservoirState(page,row,panel,values),field=sharedLineKey(page,row,panel);
   state.checks??={};state.filters??={};state.decisions??={};
   const scopes=[...new Set(panel.entries.map(e=>e.scope))];
   const save=()=>{values[field]=JSON.stringify(state);changed();recalc();};
   const grid=element('div');grid.className='bpf-answer-grid bpf-water-grid';grid.style.gridTemplateColumns='minmax(0,1fr)';const controls=[];
-  for(const [value,heading] of [['1','Sim'],['0','Não']]){
+  for(const [value,heading] of informationOnly?[]:[['1','Sim'],['0','Não']]){
    const box=element('fieldset');box.className='bpf-answer-box';box.append(element('legend',panel.label+' — '+heading));
    for(const scope of scopes){
     const entries=panel.entries.filter(e=>e.scope===scope),label=element('label',bpfScopeLabel(page,scope)),input=element('input');
@@ -915,6 +915,7 @@ const bpfWaterCheck = (() => {
    info.append(other);refresh();
   }
   grid.append(info);card.append(grid);
+  if(informationOnly)return true;
   const notes=element('div');notes.className='bpf-answer-grid bpf-water-grid';notes.style.gridTemplateColumns='minmax(0,1fr)';
   for(const [answer,heading] of [['1','OBS — observação'],['0','NC — não conformidade']]){const box=element('fieldset');box.className='bpf-answer-box';box.append(element('legend',heading));const area=element('textarea');area.rows=4;area.dataset.note=bpfGroupNoteName(page,row,panel,answer);area.value=values[area.dataset.note]||'';area.oninput=()=>{values[area.dataset.note]=area.value;changed();};box.append(area);bpfAttachNoteTools(area,box,page,row.code,panel,()=>answer);bpfInstallIndividualNC(area,card,page,row,panel,()=>answer,()=>scopes.filter(s=>compactReservoirDecision(panel.entries.filter(e=>e.scope===s),values)===answer).map(s=>({id:panel.entries.find(e=>e.scope===s).name,label:bpfScopeLabel(page,s)})));notes.append(box);}
   card.append(notes);return true;
@@ -1581,7 +1582,7 @@ const bpfWaterCheck = (() => {
     data[entry.name]='';
    }else if(state||row.code==='4.7.8'){
     const config=get(row,entry.index);
-    if(!config.inline)data[entry.name]=result(config,state);
+    if(!config.inline&&!state?.bpfInformationOnly)data[entry.name]=result(config,state);
     if(entry.index===1&&fillingF2Indices[row.code]){
      if(!data[key(entry)])data[key(entry)]=JSON.stringify(state);
      for(const index of fillingF2Indices[row.code])data[bpfPhraseName(scope,index)]=data[entry.name];
@@ -2117,13 +2118,13 @@ const bpfWaterCheck = (() => {
    if(section.open){pinned=true;preview=false;clearTimeout(closeTimer);}
   });
  }
- function render(card,page,row,panel){
-  if(row.code==='4.3.3'&&compactWater(row,panel.id))return renderCompactReservoir(card,page,row,panel);
+ function render(card,page,row,panel,informationOnly=false){
+  if(row.code==='4.3.3'&&compactWater(row,panel.id))return renderCompactReservoir(card,page,row,panel,informationOnly);
   // A antiga frase F2 do 4.6.12 deve surgir mesmo sem verificações
   // complementares configuradas para o F1.
   if(row.code==='4.6.12'&&panel.id===0)renderPackagingPopInfo(card,page,row,panel);
   const config=get(row,panel.id);
-  if(!config||config.inline&&!panel.machineDetails)return false;
+  if(!config||config.inline&&!panel.machineDetails||informationOnly&&!config.checks.some(criterion=>isInformation(config,criterion)))return false;
   if(panel.id===1&&fillingF2Indices[row.code])panel={...panel,entries:panel.entries.filter(entry=>entry.index===1)};
   if(row.code==='4.6.8'&&panel.id===1){
    card.dataset.bpfCapsF2='';
@@ -2139,7 +2140,7 @@ const bpfWaterCheck = (() => {
   if(dependentF2)card.dataset.bpfConductionF2='';
   if(page.page===7&&['4.6.5','4.6.6'].includes(row.code)){const phrase=row.phrases[panel.id]?.text;if(phrase&&![...card.querySelectorAll('p')].some(p=>p.textContent.trim()===phrase.trim()))card.append(element('p',phrase));}
   const hasOtherInfo=config.checks.some(criterion=>isInformation(config,criterion));
-  const baseHint=config.inline?'Registre as informações da envasadora por linha.':hasOtherInfo?'Marque Sim ou Não conforme a avaliação de cada unidade.':config.sectioned?'Em cada unidade avaliada, responda às verificações aplicáveis.':config.all?'Responda às verificações com opções Sim e Não da unidade avaliada.':'Marque as opções aplicáveis à unidade avaliada.';
+  const baseHint=informationOnly?'Registre os dados complementares conforme constatado.':config.inline?'Registre as informações da envasadora por linha.':hasOtherInfo?'Marque Sim ou Não conforme a avaliação de cada unidade.':config.sectioned?'Em cada unidade avaliada, responda às verificações aplicáveis.':config.all?'Responda às verificações com opções Sim e Não da unidade avaliada.':'Marque as opções aplicáveis à unidade avaliada.';
   const hint=element('p',baseHint+(hasOtherInfo?' Verifique todas as perguntas em “'+informationHeading(config)+'” durante a inspeção. Marque conforme constatado; somente as informações marcadas constam do relatório.':''));
   hint.className='bpf-guidance';
   card.append(hint);
@@ -2154,8 +2155,8 @@ const bpfWaterCheck = (() => {
   card.append(answerGrid);
   const boxes=new Map();
   const capsF1=row.code==='4.6.8'&&[0,1].includes(panel.id);
-  const sections=config.inline?[]:[['1','Sim'],['0','Não']];
-  if(dependentF2||rinseNA(row,panel))sections.push(['2','Não se aplica (NA)']);
+  const sections=config.inline||informationOnly?[]:[['1','Sim'],['0','Não']];
+  if(!informationOnly&&(dependentF2||rinseNA(row,panel)))sections.push(['2','Não se aplica (NA)']);
   if(config.checks.some(criterion=>isInformation(config,criterion)))sections.push(['info',informationHeading(config)]);
   for(const [answer,heading] of sections){
    if(capsF1&&answer==='0'){boxes.set('0',boxes.get('1'));continue;}
@@ -2179,7 +2180,7 @@ const bpfWaterCheck = (() => {
    }
   }
   const joint=sharedLineInfo(row,panel)?sharedLineState(page,row,panel,values):null;
-  const naBox=config.allowNA?(boxes.get('2')||element('div')):null;if(naBox&&!rinseNA(row,panel)){naBox.style.cssText='display:flex;flex-direction:column;gap:2px;margin:2px 0;padding:0';answerGrid.prepend(naBox);}
+  const naBox=!informationOnly&&config.allowNA?(boxes.get('2')||element('div')):null;if(naBox&&!rinseNA(row,panel)){naBox.style.cssText='display:flex;flex-direction:column;gap:2px;margin:2px 0;padding:0';answerGrid.prepend(naBox);}
   for(const entry of panel.entries){
    const previous=read(entry,values);
    const existingAnswer=values[entry.name];
@@ -2193,8 +2194,12 @@ const bpfWaterCheck = (() => {
    const rows=[];
    const save=()=>{
     for(const line of legacyLines)line.hidden=true;
+    if(informationOnly){
+     if(!config.checks.some(criterion=>!isInformation(config,criterion)&&answered(criterion,state)))
+      state.bpfInformationOnly=true;
+    }else delete state.bpfInformationOnly;
     values[key(entry)]=JSON.stringify(state);
-    if(!config.inline){
+    if(!config.inline&&!informationOnly){
      values[entry.name]=result(config,state);
      if(!values[entry.name])values[entry.scope.name]='Off';
     }
@@ -2202,7 +2207,7 @@ const bpfWaterCheck = (() => {
     if(row.code==='4.1.3'&&panel.id===2)card.dispatchEvent(new Event('bpf-catchment-records-refresh'));
     if(row.code==='4.3.4'&&panel.id===0)card.dispatchEvent(new Event('bpf-visual-refresh'));
     if(row.code==='4.6.3'&&joint)card.dispatchEvent(new Event('bpf-rinse-yes-refresh'));
-    if(config.inline||(row.code==='4.2.9'&&panel.id===0))apply(row,entry.scope,values);
+    if(!informationOnly&&(config.inline||(row.code==='4.2.9'&&panel.id===0)))apply(row,entry.scope,values);
     if(row.code==='4.2.9'&&panel.id===0){
      card.parentElement?.querySelector('[data-bpf-conduction-f2]')?.dispatchEvent(new Event('bpf-f2-refresh'));
     }
@@ -2223,7 +2228,7 @@ const bpfWaterCheck = (() => {
    if(dependentF2){
     card.addEventListener('bpf-f2-refresh',refresh);
    }
-   if(config.allowNA){
+   if(naBox){
     const control=element('label',rinseNA(row,panel)?label:label+' — Não se aplica (copos descartáveis)');
     control.className=rinseNA(row,panel)?'bpf-answer-item':'bpf-water-choice';
     const input=element('input');
@@ -2261,9 +2266,9 @@ const bpfWaterCheck = (() => {
     section.className='bpf-water-unit'+(directChoice?' bpf-water-unit-direct':'');
     section.dataset.waterEntry=entry.name;
     if(information&&collapsed){section.dataset.bpfInfoReview='';section.addEventListener('toggle',()=>{if(section.open)section.dataset.bpfInfoVisited='1';});}
-    if(collapsed){section.append(element('summary',label));enableHoverUnit(section);}
+    if(collapsed){section.append(element('summary',label));enableHoverUnit(section);if(informationOnly)section.open=true;}
     const legacyLine=element('p',legacy?'Avaliação geral registrada: '+legacy+'.':'');
-    legacyLine.hidden=!legacy||general;
+    legacyLine.hidden=informationOnly||!legacy||general;
     legacyLines.push(legacyLine);
     section.append(legacyLine);
     if(general&&joint.conflicts.length)section.append(element('p','Há informações anteriores diferentes entre '+(config.compactWater?'unidades':'linhas')+'. Revise as respostas do quadro geral. Os registros anteriores permanecem no arquivo.'));
@@ -2407,6 +2412,14 @@ const bpfWaterCheck = (() => {
    }
    refresh();
   }
+  if(informationOnly){
+   if(rinseNA(row,panel)){
+    const info=boxes.get('info');
+    const gate=()=>{info.disabled=!rinseInfoEnabled(row,panel,values);};
+    card.addEventListener('bpf-rinse-yes-refresh',gate);gate();
+   }
+   return true;
+  }
   if(config.inline)return true;
   const grid=element('div');
   grid.className='bpf-answer-grid bpf-water-grid';
@@ -2436,11 +2449,19 @@ const bpfWaterCheck = (() => {
   if(row.code==='4.3.4'&&panel.id===0&&!config.compactWater)renderReservoirFrequency(card,page,row,panel);
   return true;
  }
- function renderMachine(card,page,row,panel){
+ function renderMachine(card,page,row,panel,informationOnly=false){
   if(row.code!=='4.7.8'||panel.id!==0)return;
   const section=element('div');
-  render(section,page,row,{...panel,label:'Envasadora Automática',entries:machineEntries(panel),machineDetails:true});
+  render(section,page,row,{...panel,label:'Envasadora Automática',entries:machineEntries(panel),machineDetails:true},informationOnly);
   card.append(section);
+ }
+ function renderInformation(card,page,row,panel){
+  render(card,page,row,panel,true);
+  renderReservoirPopInfo(card,page,row,panel);
+  renderCQVisualInfo(card,page,row,panel);
+  renderCQAudit(card,page,row,panel);
+  renderReception(card,page,row,panel);
+  renderMachine(card,page,row,panel,true);
  }
  function metrics(data,catalog=false){
  const map=new Map();
@@ -2487,7 +2508,7 @@ const bpfWaterCheck = (() => {
  }}
  return catalog?[...map.values()]:[...map.values()].filter(r=>r[1]+r[2]+r[3]).map(r=>r.slice(0,4))
  }
- return {metrics,get,consultation,registerReview,renderMachine,renderReception,receptionSummary,receptionAnnex,preparePhrases,ensure469FOrder,ensure458FOrder,renderReservoirFrequency,renderReservoirFilterInfo,renderReservoirPopInfo,reservoirPopReport,renderPackagingPopInfo,packagingPopReport,renderCQVisualInfo,cqVisualReport,renderCQAudit,cqAuditReport,reservoirFrequencyAnnex,capsExamples,init,apply,report,summary,validate,validateMandatory,render,enableHoverUnit};
+ return {metrics,get,consultation,renderInformation,registerReview,renderMachine,renderReception,receptionSummary,receptionAnnex,preparePhrases,ensure469FOrder,ensure458FOrder,renderReservoirFrequency,renderReservoirFilterInfo,renderReservoirPopInfo,reservoirPopReport,renderPackagingPopInfo,packagingPopReport,renderCQVisualInfo,cqVisualReport,renderCQAudit,cqAuditReport,reservoirFrequencyAnnex,capsExamples,init,apply,report,summary,validate,validateMandatory,render,enableHoverUnit};
 })();
 
 
